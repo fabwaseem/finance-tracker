@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Better Auth ─────────────────────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  currency      String    @default("USD")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions          Session[]
+  accounts          Account[]
+  financialAccounts FinancialAccount[]
+  categories        Category[]
+  transactions      Transaction[]
+  budgets           Budget[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ─── Finance ─────────────────────────────────────────────────────────────────
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CREDIT
+  CASH
+  INVESTMENT
+  OTHER
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+model FinancialAccount {
+  id          String      @id @default(cuid())
+  name        String
+  type        AccountType @default(CHECKING)
+  balance     Decimal     @default(0) @db.Decimal(14, 2)
+  currency    String      @default("USD")
+  color       String      @default("#228be6")
+  icon        String      @default("wallet")
+  isActive    Boolean     @default(true)
+  description String?
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  transactions       Transaction[] @relation("AccountTransactions")
+  transferTo         Transaction[] @relation("TransferToAccount")
+  recurringTemplates RecurringTemplate[]
+
+  @@index([userId])
+  @@map("financial_account")
+}
+
+model Category {
+  id        String          @id @default(cuid())
+  name      String
+  type      TransactionType
+  color     String          @default("#868e96")
+  icon      String          @default("tag")
+  isDefault Boolean         @default(false)
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  transactions       Transaction[]
+  budgets            Budget[]
+  recurringTemplates RecurringTemplate[]
+
+  @@unique([userId, name, type])
+  @@index([userId])
+  @@map("category")
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  type        TransactionType
+  amount      Decimal         @db.Decimal(14, 2)
+  description String?
+  notes       String?
+  date        DateTime        @default(now())
+  isRecurring Boolean         @default(false)
+  tags        String[]        @default([])
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId   String
+  account     FinancialAccount @relation("AccountTransactions", fields: [accountId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  category    Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  toAccountId String?
+  toAccount   FinancialAccount? @relation("TransferToAccount", fields: [toAccountId], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([userId])
+  @@index([accountId])
+  @@index([categoryId])
+  @@index([date])
+  @@index([type])
+  @@map("transaction")
+}
+
+model Budget {
+  id          String    @id @default(cuid())
+  name        String
+  amount      Decimal   @db.Decimal(14, 2)
+  month       Int
+  year        Int
+  isRecurring Boolean   @default(false)
+  isOverall   Boolean   @default(false)
+  scopeKey    String
+  alertAt     Int       @default(80)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, scopeKey, month, year, isRecurring])
+  @@index([userId])
+  @@index([isRecurring])
+  @@index([isOverall])
+  @@map("budget")
+}
+
+enum RecurrenceFrequency {
+  DAILY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+  YEARLY
+}
+
+model RecurringTemplate {
+  id          String              @id @default(cuid())
+  type        TransactionType
+  amount      Decimal             @db.Decimal(14, 2)
+  description String?
+  frequency   RecurrenceFrequency @default(MONTHLY)
+  nextDueDate DateTime
+  isActive    Boolean             @default(true)
+  userId      String
+  accountId   String
+  account     FinancialAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  category    Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([userId])
+  @@map("recurring_template")
+}
+
+// ─── Exchange Rates ──────────────────────────────────────────────────────────
+
+model ExchangeRateCache {
+  id        String   @id @default(cuid())
+  base      String   @default("USD")
+  apiDate   String
+  rates     Json
+  cachedAt  DateTime
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([base])
+  @@index([expiresAt])
+  @@map("exchange_rate_cache")
+}

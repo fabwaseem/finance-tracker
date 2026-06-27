@@ -1,26 +1,151 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --app-shell-bg: #f1f3f5;
+  --app-header-bg: rgba(255, 255, 255, 0.85);
+  --app-navbar-bg: #ffffff;
+  --app-border-color: #e9ecef;
+  --app-card-gradient: linear-gradient(135deg, rgba(18, 184, 134, 0.08) 0%, rgba(34, 139, 230, 0.04) 100%);
+  --app-auth-gradient: linear-gradient(135deg, #e6fcf5 0%, #f1f3f5 50%, #e7f5ff 100%);
+  --app-stat-glow: rgba(18, 184, 134, 0.15);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+[data-mantine-color-scheme="dark"] {
+  --app-shell-bg: #141517;
+  --app-header-bg: rgba(26, 27, 30, 0.9);
+  --app-navbar-bg: #1a1b1e;
+  --app-border-color: #2c2e33;
+  --app-card-gradient: linear-gradient(135deg, rgba(18, 184, 134, 0.12) 0%, rgba(34, 139, 230, 0.06) 100%);
+  --app-auth-gradient: linear-gradient(135deg, #0b1412 0%, #141517 50%, #0d1520 100%);
+  --app-stat-glow: rgba(18, 184, 134, 0.2);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.auth-layout {
+  background: var(--app-auth-gradient);
+  position: relative;
+}
+
+.auth-layout-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 100;
+}
+
+.auth-card {
+  background: var(--mantine-color-body);
+}
+
+.stat-card {
+  background: var(--app-card-gradient);
+  border: 1px solid var(--app-border-color);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+  position: relative;
+}
+
+.stat-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--stat-accent, var(--mantine-color-teal-6));
+  opacity: 0.9;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+.mobile-nav-item {
+  color: var(--mantine-color-dimmed);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.mobile-nav-item.active {
+  color: var(--mantine-color-teal-6);
+  background: rgba(18, 184, 134, 0.1);
+}
+
+.mobile-nav-item:active {
+  transform: scale(0.96);
+}
+
+@media (max-width: 48em) {
+  .dashboard-main {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.transaction-card {
+  border: 1px solid var(--app-border-color);
+  transition: background 0.15s ease;
+}
+
+.transaction-card:active {
+  background: var(--mantine-color-gray-0);
+}
+
+[data-mantine-color-scheme="dark"] .transaction-card:active {
+  background: var(--mantine-color-dark-6);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mantine-color-gray-4) transparent;
+}
+
+[data-mantine-color-scheme="dark"] * {
+  scrollbar-color: var(--mantine-color-dark-4) transparent;
+}
+
+.page-container {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.empty-state {
+  background: var(--app-card-gradient);
+}
+
+.account-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.account-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+.nav-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed);
+  padding: 8px 12px 4px;
+}
+
+.chart-card {
+  background: var(--mantine-color-body);
+  border: 1px solid var(--app-border-color);
 }
