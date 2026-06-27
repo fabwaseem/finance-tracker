@@ -137,6 +137,7 @@ export async function PUT(request: Request) {
       isRecurring: parsed.data.isRecurring ?? existing.isRecurring,
       month: parsed.data.month ?? existing.month,
       year: parsed.data.year ?? existing.year,
+      rolloverEnabled: parsed.data.rolloverEnabled ?? existing.rolloverEnabled,
     };
 
     const data = normalizeBudgetData(merged);

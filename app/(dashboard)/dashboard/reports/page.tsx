@@ -10,14 +10,18 @@ import {
   Paper,
   SimpleGrid,
   Table,
+  Badge,
+  Anchor,
 } from "@mantine/core";
-import { useDashboard, useUserCurrency } from "@/hooks/use-finance";
+import { useDashboard, useUserCurrency, usePopularTags } from "@/hooks/use-finance";
 import { TrendChart, CategoryPieChart, ReportBarChart } from "@/components/charts/finance-charts";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatCurrency } from "@/lib/utils/currency";
 import { getCurrentMonthYear, formatMonthYear } from "@/lib/utils/format";
 import { apiFetch } from "@/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { dashboardRoutes } from "@/lib/routes";
 
 export default function ReportsPage() {
   const { month: currentMonth, year: currentYear } = getCurrentMonthYear();
@@ -25,6 +29,7 @@ export default function ReportsPage() {
   const [year, setYear] = useState(currentYear);
   const { currency } = useUserCurrency();
   const { data: dashboard, isLoading } = useDashboard(month, year);
+  const { data: popularTags = [] } = usePopularTags();
 
   const { data: expenseReport = [] } = useQuery({
     queryKey: ["expense-report", month, year],
@@ -154,6 +159,28 @@ export default function ReportsPage() {
         currency={currency}
         title="Top Expense Categories"
       />
+
+      {popularTags.length > 0 && (
+        <Paper p="md" radius="lg" className="chart-card">
+          <Text fw={700} mb="md" size="sm">
+            Popular Tags
+          </Text>
+          <Group gap="xs">
+            {popularTags.map((item) => (
+              <Anchor
+                key={item.tag}
+                component={Link}
+                href={`${dashboardRoutes.transactions}?tag=${encodeURIComponent(item.tag)}`}
+                underline="never"
+              >
+                <Badge variant="light" size="lg" style={{ cursor: "pointer" }}>
+                  {item.tag} ({item.count})
+                </Badge>
+              </Anchor>
+            ))}
+          </Group>
+        </Paper>
+      )}
 
       <Paper withBorder radius="md" style={{ overflow: "hidden" }}>
         <Text fw={600} p="md" pb={0}>

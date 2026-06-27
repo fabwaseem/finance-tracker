@@ -3,6 +3,7 @@ import { getMonthRange } from "@/lib/utils/format";
 import { convertToUserCurrency } from "@/lib/utils/currency-conversion";
 import type { ExchangeRates } from "@/lib/utils/currency-conversion";
 import { getBudgetsWithProgress } from "@/lib/services/budgets";
+import { getUpcomingRecurring } from "@/lib/services/recurring";
 
 function convert(
   amount: number,
@@ -22,7 +23,7 @@ export async function getDashboardStats(
 ) {
   const { start, end } = getMonthRange(month, year);
 
-  const [accounts, monthTransactions, recentTransactions, budgetsWithSpent] =
+  const [accounts, monthTransactions, recentTransactions, budgetsWithSpent, upcomingRecurring] =
     await Promise.all([
       prisma.financialAccount.findMany({
         where: { userId, isActive: true },
@@ -42,6 +43,7 @@ export async function getDashboardStats(
         take: 8,
       }),
       getBudgetsWithProgress(userId, month, year, userCurrency, rates),
+      getUpcomingRecurring(userId),
     ]);
 
   const totalBalance = accounts.reduce(
@@ -102,6 +104,7 @@ export async function getDashboardStats(
       (a, b) => b.amount - a.amount,
     ),
     budgets: budgetsWithSpent,
+    upcomingRecurring,
   };
 }
 

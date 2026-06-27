@@ -37,6 +37,7 @@ export function normalizeBudgetData(data: {
   isRecurring: boolean;
   month?: number;
   year?: number;
+  rolloverEnabled?: boolean;
 }) {
   const isOverall = isOverallCategorySelection(data.categoryId);
 
@@ -50,6 +51,7 @@ export function normalizeBudgetData(data: {
     categoryId: isOverall ? null : data.categoryId,
     month: data.isRecurring ? RECURRING_BUDGET_MONTH : data.month!,
     year: data.isRecurring ? RECURRING_BUDGET_YEAR : data.year!,
+    rolloverEnabled: data.rolloverEnabled ?? false,
   };
 }
 

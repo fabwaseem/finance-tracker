@@ -7,18 +7,18 @@ import {
   Modal,
   TextInput,
   Select,
-  NumberInput,
   Button,
   Group,
   Stack,
   ColorInput,
+  Switch,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
   createCategorySchema,
   type CreateCategoryInput,
 } from "@/lib/validations/category";
-import { useCreateCategory, useUpdateCategory } from "@/hooks/use-finance";
+import { useCreateCategory, useUpdateCategory, useCategories } from "@/hooks/use-finance";
 import type { Category } from "@/types";
 
 type CategoryFormModalProps = {
@@ -35,15 +35,23 @@ export function CategoryFormModal({
   const createMutation = useCreateCategory();
   const updateMutation = useUpdateCategory();
 
-  const { reset, control, handleSubmit, formState } = useForm<CreateCategoryInput>({
+  const { reset, control, handleSubmit, watch, formState } = useForm<CreateCategoryInput>({
     resolver: zodResolver(createCategorySchema),
     defaultValues: {
       name: "",
       type: "EXPENSE",
       color: "#868e96",
       icon: "tag",
+      parentId: null,
+      isTaxDeductible: false,
     },
   });
+
+  const formType = watch("type");
+  const { data: typeCategories = [] } = useCategories(formType);
+  const parentOptions = typeCategories
+    .filter((c) => c.id !== category?.id && !c.parentId)
+    .map((c) => ({ value: c.id, label: c.name }));
 
   useEffect(() => {
     if (!opened) return;
@@ -54,6 +62,8 @@ export function CategoryFormModal({
         type: category.type as "INCOME" | "EXPENSE",
         color: category.color,
         icon: category.icon,
+        parentId: category.parentId ?? null,
+        isTaxDeductible: category.isTaxDeductible ?? false,
       });
       return;
     }
@@ -63,6 +73,8 @@ export function CategoryFormModal({
       type: "EXPENSE",
       color: "#868e96",
       icon: "tag",
+      parentId: null,
+      isTaxDeductible: false,
     });
   }, [opened, category?.id, reset]);
 
@@ -127,6 +139,33 @@ export function CategoryFormModal({
               render={({ field }) => <ColorInput label="Color" {...field} />}
             />
           </Group>
+
+          <Controller
+            name="parentId"
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="Parent Category"
+                clearable
+                data={parentOptions}
+                value={field.value ?? null}
+                onChange={field.onChange}
+              />
+            )}
+          />
+
+          <Controller
+            name="isTaxDeductible"
+            control={control}
+            render={({ field: { value, onChange, ...field } }) => (
+              <Switch
+                {...field}
+                checked={value ?? false}
+                onChange={(event) => onChange(event.currentTarget.checked)}
+                label="Tax deductible"
+              />
+            )}
+          />
 
           <Group justify="flex-end" mt="md">
             <Button variant="default" onClick={onClose}>

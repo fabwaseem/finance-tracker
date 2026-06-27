@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Finance Tracker
 
-## Getting Started
+Personal finance app built with Next.js 16, Mantine, Better Auth, Prisma, and PostgreSQL.
 
-First, run the development server:
+## Setup
 
 ```bash
+npm install
+cp .env.example .env
+npx prisma migrate deploy
+npm run db:seed   # optional demo data
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `BETTER_AUTH_SECRET` | Yes | Min 32 chars (`openssl rand -base64 32`) |
+| `BETTER_AUTH_URL` | Yes | App URL (e.g. `http://localhost:3000`) |
+| `OPENAI_API_KEY` | For AI | OpenAI API key for AI features |
+| `CRON_SECRET` | For cron | Bearer token for `/api/cron/process-recurring` |
+| `GOOGLE_CLIENT_ID` | Optional | Google OAuth |
+| `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth |
+| `STRIPE_SECRET_KEY` | Optional | Premium checkout stub |
+| `ADMIN_EMAILS` | Optional | Comma-separated admin emails |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+- `npm run dev` — development server
+- `npm run build` — production build
+- `npm run test` — unit tests (Vitest)
+- `npm run db:migrate` — run migrations
+- `npm run db:seed` — seed demo data
 
-To learn more about Next.js, take a look at the following resources:
+## Features
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Accounts, transactions, categories, budgets (overall + recurring), recurring rules, savings goals, debt tracking, import/export, AI assistant (OpenAI), insights, reports, multi-currency with exchange rates.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Backup
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [docs/BACKUP.md](docs/BACKUP.md).

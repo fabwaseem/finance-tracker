@@ -22,15 +22,22 @@ import {
   IconArrowsExchange,
   IconCategory,
   IconChartPie,
+  IconRepeat,
   IconReportAnalytics,
+  IconTarget,
+  IconCreditCard,
+  IconFileImport,
   IconSettings,
   IconLogout,
   IconChevronDown,
+  IconRobot,
+  IconChartBar,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut, useSession } from "@/lib/auth-client";
 import { ColorSchemeToggle } from "@/components/ui/color-scheme-toggle";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { dashboardRoutes, isDashboardNavActive } from "@/lib/routes";
 
@@ -40,7 +47,13 @@ const navItems = [
   { label: "Transactions", href: dashboardRoutes.transactions, icon: IconArrowsExchange },
   { label: "Categories", href: dashboardRoutes.categories, icon: IconCategory },
   { label: "Budgets", href: dashboardRoutes.budgets, icon: IconChartPie },
+  { label: "Recurring", href: dashboardRoutes.recurring, icon: IconRepeat },
+  { label: "Goals", href: dashboardRoutes.goals, icon: IconTarget },
+  { label: "Debt", href: dashboardRoutes.debt, icon: IconCreditCard },
+  { label: "Import / Export", href: dashboardRoutes.importExport, icon: IconFileImport },
   { label: "Reports", href: dashboardRoutes.reports, icon: IconReportAnalytics },
+  { label: "Insights", href: dashboardRoutes.insights, icon: IconChartBar },
+  { label: "AI Assistant", href: dashboardRoutes.ai, icon: IconRobot },
 ];
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -99,6 +112,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </Group>
 
             <Group gap="xs" wrap="nowrap">
+              <NotificationBell />
               <ColorSchemeToggle />
               <Menu shadow="md" width={220} position="bottom-end">
                 <Menu.Target>

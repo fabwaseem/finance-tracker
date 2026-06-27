@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState, useEffect } from "react";
 import {
-  Title,
   Text,
   Group,
   Button,
@@ -13,27 +12,40 @@ import {
   Paper,
   SimpleGrid,
 } from "@mantine/core";
+import { DatePickerInput } from "@mantine/dates";
 import { useDisclosure } from "@mantine/hooks";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { IconPlus, IconSearch } from "@tabler/icons-react";
+import { useSearchParams } from "next/navigation";
 import {
   useTransactions,
   useDeleteTransaction,
   useAccounts,
   useCategories,
+  usePopularTags,
 } from "@/hooks/use-finance";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
 import { TransactionFormModal } from "@/components/transactions/transaction-form-modal";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Transaction } from "@/types";
 
-export default function TransactionsPage() {
+function TransactionsPageContent() {
+  const searchParams = useSearchParams();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [type, setType] = useState<string | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [tag, setTag] = useState<string | null>(null);
+  const [dateRange, setDateRange] = useState<[string | null, string | null]>([null, null]);
+
+  useEffect(() => {
+    const tagParam = searchParams.get("tag");
+    const accountParam = searchParams.get("accountId");
+    if (tagParam) setTag(tagParam);
+    if (accountParam) setAccountId(accountParam);
+  }, [searchParams]);
 
   const filters = {
     page,
@@ -42,11 +54,15 @@ export default function TransactionsPage() {
     ...(type ? { type } : {}),
     ...(accountId ? { accountId } : {}),
     ...(categoryId ? { categoryId } : {}),
+    ...(tag ? { tag } : {}),
+    ...(dateRange[0] ? { startDate: dateRange[0] } : {}),
+    ...(dateRange[1] ? { endDate: dateRange[1] } : {}),
   };
 
   const { data, isLoading } = useTransactions(filters);
   const { data: accounts = [] } = useAccounts();
   const { data: categories = [] } = useCategories();
+  const { data: popularTags = [] } = usePopularTags();
   const deleteMutation = useDeleteTransaction();
   const [opened, { open, close }] = useDisclosure(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
@@ -108,7 +124,17 @@ export default function TransactionsPage() {
               setPage(1);
             }}
           />
-          <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
+          <DatePickerInput
+            type="range"
+            placeholder="Filter by date range"
+            value={dateRange}
+            onChange={(value) => {
+              setDateRange(value ?? [null, null]);
+              setPage(1);
+            }}
+            clearable
+          />
+          <SimpleGrid cols={{ base: 1, xs: 2, sm: 4 }} spacing="sm">
             <Select
               placeholder="Type"
               clearable
@@ -140,6 +166,17 @@ export default function TransactionsPage() {
               value={categoryId}
               onChange={(v) => {
                 setCategoryId(v);
+                setPage(1);
+              }}
+            />
+            <Select
+              placeholder="Tag"
+              clearable
+              searchable
+              data={popularTags.map((t) => ({ value: t.tag, label: `${t.tag} (${t.count})` }))}
+              value={tag}
+              onChange={(v) => {
+                setTag(v);
                 setPage(1);
               }}
             />
@@ -178,5 +215,13 @@ export default function TransactionsPage() {
         transaction={editing}
       />
     </Stack>
+  );
+}
+
+export default function TransactionsPage() {
+  return (
+    <Suspense fallback={<Text c="dimmed">Loading transactions...</Text>}>
+      <TransactionsPageContent />
+    </Suspense>
   );
 }

@@ -19,6 +19,18 @@ export type Category = {
   color: string;
   icon: string;
   isDefault: boolean;
+  parentId?: string | null;
+  isTaxDeductible?: boolean;
+  parent?: Category | null;
+  children?: Category[];
+};
+
+export type TransactionSplit = {
+  id: string;
+  transactionId: string;
+  categoryId: string;
+  amount: number | string;
+  category?: Category | null;
 };
 
 export type Transaction = {
@@ -27,8 +39,10 @@ export type Transaction = {
   amount: number | string;
   description?: string | null;
   notes?: string | null;
+  merchant?: string | null;
   date: string;
   isRecurring: boolean;
+  isTaxDeductible?: boolean;
   tags: string[];
   accountId: string;
   categoryId?: string | null;
@@ -36,6 +50,7 @@ export type Transaction = {
   account?: FinancialAccount;
   category?: Category | null;
   toAccount?: FinancialAccount | null;
+  splits?: TransactionSplit[];
 };
 
 export type Budget = {
@@ -48,11 +63,69 @@ export type Budget = {
   isOverall: boolean;
   scopeKey: string;
   alertAt: number;
+  rolloverEnabled?: boolean;
+  rolledOverAmount?: number | string;
   categoryId: string | null;
   category?: Category | null;
   spent?: number;
   remaining?: number;
   percentUsed?: number;
+};
+
+export type SavingsGoal = {
+  id: string;
+  name: string;
+  targetAmount: number | string;
+  currentAmount: number | string;
+  deadline?: string | null;
+  color: string;
+  accountId?: string | null;
+  account?: FinancialAccount | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Debt = {
+  id: string;
+  name: string;
+  balance: number | string;
+  interestRate: number | string;
+  minimumPayment: number | string;
+  accountId?: string | null;
+  account?: FinancialAccount | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ScheduledTransfer = {
+  id: string;
+  fromAccountId: string;
+  toAccountId: string;
+  amount: number | string;
+  frequency: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "YEARLY";
+  nextRunDate: string;
+  isActive: boolean;
+  fromAccount?: FinancialAccount;
+  toAccount?: FinancialAccount;
+};
+
+export type AccountReconciliation = {
+  id: string;
+  accountId: string;
+  statementBalance: number | string;
+  trackedBalance: number | string;
+  notes?: string | null;
+  reconciledAt: string;
+  account?: FinancialAccount;
+};
+
+export type TransactionAttachment = {
+  id: string;
+  transactionId: string;
+  filename: string;
+  mimeType: string;
+  path?: string | null;
+  createdAt: string;
 };
 
 export type DashboardData = {
@@ -64,6 +137,7 @@ export type DashboardData = {
   recentTransactions: Transaction[];
   categoryBreakdown: Array<{ name: string; color: string; amount: number }>;
   budgets: Budget[];
+  upcomingRecurring: RecurringTemplate[];
   trends: Array<{ month: string; income: number; expenses: number; net: number }>;
 };
 
@@ -83,4 +157,38 @@ export type PaginatedTransactions = {
     total: number;
     totalPages: number;
   };
+};
+
+export type RecurringTemplate = {
+  id: string;
+  type: "INCOME" | "EXPENSE" | "TRANSFER";
+  amount: number | string;
+  description?: string | null;
+  frequency: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "YEARLY";
+  nextDueDate: string;
+  isActive: boolean;
+  accountId: string;
+  categoryId?: string | null;
+  account?: FinancialAccount;
+  category?: Category | null;
+};
+
+export type Notification = {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  read: boolean;
+  metadata?: Record<string, unknown> | null;
+  createdAt: string;
+};
+
+export type AccountDetail = FinancialAccount & {
+  transactions: Transaction[];
+  balanceHistory: Array<{ month: string; balance: number }>;
+};
+
+export type PopularTag = {
+  tag: string;
+  count: number;
 };

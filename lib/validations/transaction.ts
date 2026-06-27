@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { splitItemSchema } from "./split";
 
 export const transactionTypeSchema = z.enum(["INCOME", "EXPENSE", "TRANSFER"]);
 
@@ -7,18 +8,48 @@ const transactionBaseSchema = z.object({
   amount: z.number().positive("Amount must be greater than 0"),
   description: z.string().max(200).optional(),
   notes: z.string().max(1000).optional(),
+  merchant: z.string().max(200).optional(),
   date: z.date({ error: "Invalid date" }),
   accountId: z.string().min(1),
   categoryId: z.string().optional().nullable(),
   toAccountId: z.string().optional().nullable(),
   tags: z.array(z.string().max(30)).max(10).optional(),
   isRecurring: z.boolean().optional(),
+  isTaxDeductible: z.boolean().optional(),
+  splits: z.array(splitItemSchema).optional(),
 });
+
+function validateSplitRules(
+  data: z.infer<typeof transactionBaseSchema>,
+  ctx: z.RefinementCtx,
+) {
+  if (!data.splits?.length) return;
+
+  if (data.type === "TRANSFER") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Splits are not supported for transfers",
+      path: ["splits"],
+    });
+    return;
+  }
+
+  const splitTotal = data.splits.reduce((sum, s) => sum + s.amount, 0);
+  if (Math.abs(splitTotal - data.amount) > 0.01) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Split amounts must equal the transaction amount",
+      path: ["splits"],
+    });
+  }
+}
 
 function validateTransferRules(
   data: z.infer<typeof transactionBaseSchema>,
   ctx: z.RefinementCtx,
 ) {
+  validateSplitRules(data, ctx);
+
   if (data.type === "TRANSFER" && !data.toAccountId) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -92,6 +123,7 @@ export const transactionQuerySchema = z.object({
   search: z.string().max(100).optional(),
   startDate: z.coerce.date().optional(),
   endDate: z.coerce.date().optional(),
+  tag: z.string().max(30).optional(),
 });
 
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;

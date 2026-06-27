@@ -8,6 +8,7 @@ const budgetBaseSchema = z.object({
   year: z.number().int().min(2000).max(2100).optional(),
   categoryId: z.string().min(1),
   alertAt: z.number().int().min(1).max(100),
+  rolloverEnabled: z.boolean().optional(),
 });
 
 function validateBudgetPeriod(

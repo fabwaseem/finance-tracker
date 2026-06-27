@@ -17,9 +17,10 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
-import { IconPlus, IconDots, IconPencil, IconTrash } from "@tabler/icons-react";
+import { IconPlus, IconDots, IconPencil, IconTrash, IconSparkles } from "@tabler/icons-react";
 import { useDeleteBudget, useDashboard, useUserCurrency } from "@/hooks/use-finance";
 import { BudgetFormModal } from "@/components/budgets/budget-form-modal";
+import { BudgetCoachModal } from "@/components/ai/budget-coach-modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatCurrency } from "@/lib/utils/currency";
 import { getCurrentMonthYear, formatMonthYear } from "@/lib/utils/format";
@@ -34,6 +35,7 @@ export default function BudgetsPage() {
   const { data: dashboard, isLoading } = useDashboard(month, year);
   const deleteMutation = useDeleteBudget();
   const [opened, { open, close }] = useDisclosure(false);
+  const [coachOpened, { open: openCoach, close: closeCoach }] = useDisclosure(false);
   const [editing, setEditing] = useState<Budget | null>(null);
 
   const budgets = dashboard?.budgets ?? [];
@@ -74,17 +76,26 @@ export default function BudgetsPage() {
         title="Budgets"
         description="Set spending limits and track progress"
         actions={
-          <Button
-            leftSection={<IconPlus size={16} />}
-            onClick={() => {
-              setEditing(null);
-              open();
-            }}
-            fullWidth
-            size="md"
-          >
-            Add Budget
-          </Button>
+          <Group>
+            <Button
+              variant="light"
+              leftSection={<IconSparkles size={16} />}
+              onClick={openCoach}
+              size="md"
+            >
+              AI Coach
+            </Button>
+            <Button
+              leftSection={<IconPlus size={16} />}
+              onClick={() => {
+                setEditing(null);
+                open();
+              }}
+              size="md"
+            >
+              Add Budget
+            </Button>
+          </Group>
         }
       />
 
@@ -216,6 +227,13 @@ export default function BudgetsPage() {
         budget={editing}
         defaultMonth={month}
         defaultYear={year}
+      />
+      <BudgetCoachModal
+        opened={coachOpened}
+        onClose={closeCoach}
+        month={month}
+        year={year}
+        currency={currency}
       />
     </Stack>
   );

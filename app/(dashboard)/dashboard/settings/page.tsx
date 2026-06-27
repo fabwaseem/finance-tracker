@@ -13,13 +13,15 @@ import {
   Group,
   Divider,
   Title,
+  Switch,
   useComputedColorScheme,
   useMantineColorScheme,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconSun, IconMoon, IconDeviceDesktop } from "@tabler/icons-react";
+import { IconSun, IconMoon, IconDeviceDesktop, IconRobot } from "@tabler/icons-react";
 import { updateProfileSchema, type UpdateProfileInput } from "@/lib/validations/auth";
 import { useProfile, useUpdateProfile } from "@/hooks/use-finance";
+import { usePreferences, useUpdatePreferences } from "@/hooks/use-ai";
 import { CURRENCY_SELECT_OPTIONS, FALLBACK_CURRENCY } from "@/lib/utils/currency";
 import { formatDate } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
@@ -28,6 +30,8 @@ import { ColorSchemeToggle } from "@/components/ui/color-scheme-toggle";
 export default function SettingsPage() {
   const { data: profile, isLoading } = useProfile();
   const updateMutation = useUpdateProfile();
+  const { data: preferences } = usePreferences();
+  const updatePrefsMutation = useUpdatePreferences();
   const { colorScheme } = useMantineColorScheme();
   const computed = useComputedColorScheme("light");
 
@@ -103,6 +107,42 @@ export default function SettingsPage() {
             <Text size="sm">System</Text>
           </Group>
         </Group>
+      </Paper>
+
+      <Paper p={{ base: "md", sm: "lg" }} radius="lg" className="chart-card" maw={640}>
+        <Group justify="space-between" mb="md">
+          <div>
+            <Title order={4} size="h5">
+              AI Features
+            </Title>
+            <Text size="sm" c="dimmed">
+              Enable OpenAI-powered parsing, insights, and coaching
+            </Text>
+          </div>
+          <IconRobot size={24} color="var(--mantine-color-teal-6)" />
+        </Group>
+        <Switch
+          label="Enable AI assistant"
+          description="When disabled, AI tools are hidden and API calls are blocked"
+          checked={preferences?.aiEnabled ?? true}
+          onChange={async (e) => {
+            try {
+              await updatePrefsMutation.mutateAsync({ aiEnabled: e.currentTarget.checked });
+              notifications.show({
+                title: "Saved",
+                message: e.currentTarget.checked ? "AI features enabled" : "AI features disabled",
+                color: "teal",
+              });
+            } catch (error) {
+              notifications.show({
+                title: "Error",
+                message: error instanceof Error ? error.message : "Failed to save",
+                color: "red",
+              });
+            }
+          }}
+          disabled={updatePrefsMutation.isPending}
+        />
       </Paper>
 
       <Paper p={{ base: "md", sm: "lg" }} radius="lg" className="chart-card" maw={640}>

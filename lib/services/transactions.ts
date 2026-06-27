@@ -5,6 +5,10 @@ import {
   getBalanceEffects,
   reverseBalanceEffects,
 } from "@/lib/services/balance";
+import {
+  createSplitsForTransaction,
+  validateSplits,
+} from "@/lib/services/splits";
 
 async function assertAccountOwnership(
   userId: string,
@@ -38,13 +42,17 @@ async function assertCategoryOwnership(
 
 export async function createTransaction(
   userId: string,
-  input: CreateTransactionInput,
+  input: CreateTransactionInput & { recurringTemplateId?: string },
 ) {
   await assertAccountOwnership(userId, input.accountId);
   if (input.toAccountId) {
     await assertAccountOwnership(userId, input.toAccountId);
   }
   await assertCategoryOwnership(userId, input.categoryId, input.type);
+
+  if (input.splits?.length) {
+    await validateSplits(userId, input.splits, input.amount, input.type);
+  }
 
   const effects = getBalanceEffects(
     input.type,
@@ -61,21 +69,42 @@ export async function createTransaction(
         amount: input.amount,
         description: input.description,
         notes: input.notes,
+        merchant: input.merchant ?? null,
         date: input.date,
         accountId: input.accountId,
-        categoryId: input.categoryId ?? null,
+        categoryId: input.splits?.length ? null : (input.categoryId ?? null),
         toAccountId: input.toAccountId ?? null,
         tags: input.tags ?? [],
-        isRecurring: input.isRecurring ?? false,
+        isRecurring: input.isRecurring ?? !!input.recurringTemplateId,
+        isTaxDeductible: input.isTaxDeductible ?? false,
+        recurringTemplateId: input.recurringTemplateId ?? null,
       },
       include: {
         account: true,
         category: true,
         toAccount: true,
+        splits: { include: { category: true } },
       },
     });
 
+    if (input.splits?.length) {
+      await createSplitsForTransaction(tx, transaction.id, input.splits);
+    }
+
     await applyBalanceEffects(tx, effects);
+
+    if (input.splits?.length) {
+      return tx.transaction.findUniqueOrThrow({
+        where: { id: transaction.id },
+        include: {
+          account: true,
+          category: true,
+          toAccount: true,
+          splits: { include: { category: true } },
+        },
+      });
+    }
+
     return transaction;
   });
 }
@@ -165,7 +194,7 @@ export async function updateTransaction(
 
 export async function deleteTransaction(userId: string, transactionId: string) {
   const existing = await prisma.transaction.findFirst({
-    where: { id: transactionId, userId },
+    where: { id: transactionId, userId, deletedAt: null },
   });
   if (!existing) {
     throw new Error("Transaction not found");
@@ -182,6 +211,36 @@ export async function deleteTransaction(userId: string, transactionId: string) {
 
   return prisma.$transaction(async (tx) => {
     await applyBalanceEffects(tx, effects);
-    return tx.transaction.delete({ where: { id: transactionId } });
+    return tx.transaction.update({
+      where: { id: transactionId },
+      data: { deletedAt: new Date() },
+    });
   });
+}
+
+export async function getPopularTags(userId: string, limit = 20) {
+  const rows = await prisma.$queryRaw<Array<{ tag: string; count: bigint }>>`
+    SELECT tag, COUNT(*)::bigint AS count
+    FROM "transaction", unnest(tags) AS tag
+    WHERE "userId" = ${userId}
+    GROUP BY tag
+    ORDER BY count DESC
+    LIMIT ${limit}
+  `;
+
+  return rows.map((row) => ({
+    tag: row.tag,
+    count: Number(row.count),
+  }));
+}
+
+export async function getAllUserTags(userId: string) {
+  const rows = await prisma.$queryRaw<Array<{ tag: string }>>`
+    SELECT DISTINCT tag
+    FROM "transaction", unnest(tags) AS tag
+    WHERE "userId" = ${userId}
+    ORDER BY tag ASC
+  `;
+
+  return rows.map((row) => row.tag);
 }

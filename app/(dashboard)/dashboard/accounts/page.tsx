@@ -16,6 +16,7 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
+import Link from "next/link";
 import {
   IconPlus,
   IconDots,
@@ -35,6 +36,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { CurrencyBalance } from "@/components/ui/currency-amount";
 import { formatCurrency } from "@/lib/utils/currency";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/utils/format";
+import { dashboardRoutes } from "@/lib/routes";
 import type { FinancialAccount } from "@/types";
 
 export default function AccountsPage() {
@@ -156,6 +158,8 @@ export default function AccountsPage() {
           {accounts.map((account) => (
             <Paper
               key={account.id}
+              component={Link}
+              href={dashboardRoutes.accountDetail(account.id)}
               withBorder
               p="lg"
               radius="lg"
@@ -163,6 +167,9 @@ export default function AccountsPage() {
               style={{
                 borderTop: `4px solid ${account.color}`,
                 opacity: account.isActive ? 1 : 0.6,
+                textDecoration: "none",
+                color: "inherit",
+                cursor: "pointer",
               }}
             >
               <Group justify="space-between" align="flex-start" mb="md">
@@ -174,27 +181,46 @@ export default function AccountsPage() {
                 </div>
                 <Menu shadow="md" width={160}>
                   <Menu.Target>
-                    <ActionIcon variant="subtle" color="gray">
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                      }}
+                    >
                       <IconDots size={16} />
                     </ActionIcon>
                   </Menu.Target>
                   <Menu.Dropdown>
                     <Menu.Item
                       leftSection={<IconPencil size={14} />}
-                      onClick={() => handleEdit(account)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleEdit(account);
+                      }}
                     >
                       Edit
                     </Menu.Item>
                     <Menu.Item
                       leftSection={<IconEyeOff size={14} />}
-                      onClick={() => handleDeactivate(account)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleDeactivate(account);
+                      }}
                     >
                       {account.isActive ? "Deactivate" : "Activate"}
                     </Menu.Item>
                     <Menu.Item
                       color="red"
                       leftSection={<IconTrash size={14} />}
-                      onClick={() => handleDelete(account)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleDelete(account);
+                      }}
                     >
                       Delete
                     </Menu.Item>

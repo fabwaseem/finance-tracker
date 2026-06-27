@@ -32,12 +32,13 @@ export async function GET(request: Request) {
       return jsonError(parsed.error.issues[0]?.message ?? "Invalid query", 422);
     }
 
-    const { page, limit, type, accountId, categoryId, search, startDate, endDate } =
+    const { page, limit, type, accountId, categoryId, search, startDate, endDate, tag } =
       parsed.data;
     const skip = (page - 1) * limit;
 
     const where = {
       userId,
+      deletedAt: null,
       ...(type ? { type } : {}),
       ...(accountId ? { accountId } : {}),
       ...(categoryId ? { categoryId } : {}),
@@ -57,12 +58,13 @@ export async function GET(request: Request) {
             },
           }
         : {}),
+      ...(tag ? { tags: { has: tag } } : {}),
     };
 
     const [transactions, total] = await Promise.all([
       prisma.transaction.findMany({
         where,
-        include: { account: true, category: true, toAccount: true },
+        include: { account: true, category: true, toAccount: true, splits: { include: { category: true } } },
         orderBy: { date: "desc" },
         skip,
         take: limit,

@@ -23,6 +23,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Finance Tracker",
   description: "Track income, expenses, accounts, and budgets",
+  manifest: "/manifest.json",
+  appleWebApp: { capable: true, title: "Finance Tracker" },
 };
 
 export const viewport = {

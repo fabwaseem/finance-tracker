@@ -202,3 +202,67 @@ export function ChartSkeleton() {
     </Paper>
   );
 }
+
+type BalanceHistoryChartProps = {
+  data: Array<{ month: string; balance: number }>;
+  currency?: string;
+  title?: string;
+};
+
+export function BalanceHistoryChart({
+  data,
+  currency = FALLBACK_CURRENCY,
+  title = "Balance History",
+}: BalanceHistoryChartProps) {
+  const theme = useChartTheme();
+
+  if (data.length === 0) {
+    return (
+      <Paper p={{ base: "md", sm: "lg" }} radius="lg" className="chart-card">
+        <Text fw={700} mb="md" size="sm">
+          {title}
+        </Text>
+        <Text c="dimmed" ta="center" py="xl">
+          No balance history available
+        </Text>
+      </Paper>
+    );
+  }
+
+  return (
+    <Paper p={{ base: "md", sm: "lg" }} radius="lg" className="chart-card">
+      <Text fw={700} mb="md" size="sm">
+        {title}
+      </Text>
+      <Box h={{ base: 240, sm: 300 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data}>
+            <CartesianGrid strokeDasharray="3 3" stroke={theme.grid} />
+            <XAxis dataKey="month" tick={{ fill: theme.axis, fontSize: 12 }} />
+            <YAxis
+              tick={{ fill: theme.axis, fontSize: 11 }}
+              tickFormatter={(v) => formatCurrency(v, currency)}
+              width={70}
+            />
+            <Tooltip
+              formatter={(value) => formatCurrency(Number(value), currency)}
+              contentStyle={{
+                background: theme.tooltipBg,
+                border: `1px solid ${theme.tooltipBorder}`,
+                borderRadius: 8,
+              }}
+            />
+            <Area
+              type="monotone"
+              dataKey="balance"
+              stroke={theme.income}
+              fill={theme.income}
+              fillOpacity={0.25}
+              name="Balance"
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </Box>
+    </Paper>
+  );
+}

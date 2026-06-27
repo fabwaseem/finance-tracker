@@ -58,6 +58,7 @@ export function BudgetFormModal({
       year: defaultYear,
       categoryId: OVERALL_BUDGET_CATEGORY,
       alertAt: 80,
+      rolloverEnabled: false,
     },
   });
 
@@ -81,6 +82,7 @@ export function BudgetFormModal({
         year: budget.isRecurring ? defaultYear : budget.year,
         categoryId: toFormCategoryId(budget),
         alertAt: budget.alertAt,
+        rolloverEnabled: budget.rolloverEnabled ?? false,
       });
       return;
     }
@@ -93,6 +95,7 @@ export function BudgetFormModal({
       year: defaultYear,
       categoryId: defaultCategoryId,
       alertAt: 80,
+      rolloverEnabled: false,
     });
   }, [opened, budget?.id, defaultCategoryId, defaultMonth, defaultYear, reset]);
 
@@ -231,6 +234,20 @@ export function BudgetFormModal({
                 max={100}
                 suffix="%"
                 {...field}
+              />
+            )}
+          />
+
+          <Controller
+            name="rolloverEnabled"
+            control={control}
+            render={({ field: { value, onChange, ...field } }) => (
+              <Switch
+                {...field}
+                checked={value ?? false}
+                onChange={(event) => onChange(event.currentTarget.checked)}
+                label="Enable rollover"
+                description="Unused budget carries to the next period"
               />
             )}
           />

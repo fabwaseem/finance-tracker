@@ -9,6 +9,7 @@ import {
   getMonthlyTrends,
   getCategoryReport,
 } from "@/lib/services/dashboard";
+import { checkBudgetAlerts } from "@/lib/services/notifications";
 
 async function getUserId() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -43,6 +44,8 @@ export async function GET(request: Request) {
       getDashboardStats(userId, month, year, userCurrency, rateData.rates),
       getMonthlyTrends(userId, userCurrency, rateData.rates),
     ]);
+
+    await checkBudgetAlerts(userId, month, year, userCurrency, rateData.rates);
 
     return jsonOk({ ...stats, trends });
   } catch (error) {

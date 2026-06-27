@@ -18,16 +18,24 @@ import {
   IconScale,
   IconPlus,
 } from "@tabler/icons-react";
+import Link from "next/link";
 import { useDisclosure } from "@mantine/hooks";
 import { useDashboard, useUserCurrency } from "@/hooks/use-finance";
 import { StatCard, StatsGridSkeleton } from "@/components/ui/stat-card";
 import { TrendChart, CategoryPieChart, ChartSkeleton } from "@/components/charts/finance-charts";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
 import { TransactionFormModal } from "@/components/transactions/transaction-form-modal";
+import { WeeklySummaryCard } from "@/components/ai/weekly-summary-card";
+import { FinanceChatButton } from "@/components/ai/finance-chat";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatCurrency } from "@/lib/utils/currency";
 import { getCurrentMonthYear, formatMonthYear } from "@/lib/utils/format";
 import { getBudgetCategoryLabel } from "@/lib/utils/budget";
+import { dashboardRoutes } from "@/lib/routes";
+import {
+  RECURRENCE_FREQUENCY_LABELS,
+  getRecurringStatus,
+} from "@/lib/utils/recurring";
 
 export default function DashboardPage() {
   const { month, year } = getCurrentMonthYear();
@@ -98,6 +106,8 @@ export default function DashboardPage() {
             <CategoryPieChart data={data.categoryBreakdown} currency={currency} />
           </SimpleGrid>
 
+          <WeeklySummaryCard />
+
           {data.budgets.length > 0 && (
             <Paper p={{ base: "md", sm: "lg" }} radius="lg" className="chart-card">
               <Title order={4} mb="md" size="h5">
@@ -144,6 +154,53 @@ export default function DashboardPage() {
             </Paper>
           )}
 
+          {data.upcomingRecurring.length > 0 && (
+            <Paper p={{ base: "md", sm: "lg" }} radius="lg" className="chart-card">
+              <Group justify="space-between" mb="md">
+                <Title order={4} size="h5">
+                  Upcoming Recurring
+                </Title>
+                <Button component={Link} href={dashboardRoutes.recurring} variant="subtle" size="xs">
+                  View all
+                </Button>
+              </Group>
+              <Stack gap="sm">
+                {data.upcomingRecurring.map((item) => {
+                  const status = getRecurringStatus({
+                    isActive: item.isActive,
+                    nextDueDate: new Date(item.nextDueDate),
+                  });
+                  const accountCurrency = item.account?.currency ?? currency;
+
+                  return (
+                    <Group key={item.id} justify="space-between" wrap="nowrap">
+                      <Stack gap={2} style={{ minWidth: 0 }}>
+                        <Text size="sm" fw={600} truncate>
+                          {item.description || "Untitled"}
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          {formatCurrency(Number(item.amount), accountCurrency)} ·{" "}
+                          {RECURRENCE_FREQUENCY_LABELS[item.frequency]}
+                        </Text>
+                      </Stack>
+                      <Stack gap={2} align="flex-end">
+                        <Badge size="sm" variant="light" color={status.color}>
+                          {status.label}
+                        </Badge>
+                        <Text size="xs" c="dimmed">
+                          {new Date(item.nextDueDate).toLocaleDateString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </Text>
+                      </Stack>
+                    </Group>
+                  );
+                })}
+              </Stack>
+            </Paper>
+          )}
+
           <div>
             <Title order={4} mb="md" size="h5">
               Recent Transactions
@@ -156,6 +213,7 @@ export default function DashboardPage() {
       )}
 
       <TransactionFormModal opened={opened} onClose={close} />
+      <FinanceChatButton />
     </Stack>
   );
 }
