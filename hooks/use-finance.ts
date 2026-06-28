@@ -27,7 +27,11 @@ import type { CreateDebtInput } from "@/lib/validations/debt";
 import type { CreateScheduledTransferInput } from "@/lib/validations/scheduled-transfer";
 import type { CreateReconciliationInput } from "@/lib/validations/reconciliation";
 import type { UpdateProfileInput } from "@/lib/validations/auth";
-import { getCurrencySymbol, FALLBACK_CURRENCY, formatCurrency } from "@/lib/utils/currency";
+import {
+  getCurrencySymbol,
+  FALLBACK_CURRENCY,
+  formatCurrency,
+} from "@/lib/utils/currency";
 import { convertAmount } from "@/lib/utils/currency-conversion";
 import type { ExchangeRates } from "@/lib/utils/currency-conversion";
 
@@ -64,7 +68,11 @@ export function useUserCurrency() {
 }
 
 export function useCurrencyConversion() {
-  const { currency: userCurrency, symbol, isLoading: profileLoading } = useUserCurrency();
+  const {
+    currency: userCurrency,
+    symbol,
+    isLoading: profileLoading,
+  } = useUserCurrency();
   const { data: rateData, isLoading: ratesLoading } = useExchangeRates();
 
   const rates = rateData?.rates;
@@ -97,9 +105,47 @@ export function useDashboard(month?: number, year?: number) {
 
   return useQuery({
     queryKey: ["dashboard", month, year],
-    queryFn: () =>
-      apiFetch<DashboardData>(`/api/dashboard?${params.toString()}`),
+    queryFn: async () => {
+      const data = await apiFetch<DashboardData>(
+        `/api/dashboard?${params.toString()}`,
+      );
+      return normalizeDashboardData(data);
+    },
   });
+}
+
+function normalizeDashboardData(data: DashboardData): DashboardData {
+  if (
+    typeof data.cashTotal === "number" &&
+    typeof data.totalWealth === "number" &&
+    data.portfolio &&
+    Array.isArray(data.portfolio.holdings)
+  ) {
+    return data;
+  }
+
+  const cashTotal = data.cashTotal ?? data.totalBalance ?? 0;
+  const portfolioValue = data.portfolio?.valueInUserCurrency ?? 0;
+
+  return {
+    ...data,
+    cashTotal,
+    totalBalance: cashTotal,
+    totalWealth: data.totalWealth ?? cashTotal + portfolioValue,
+    portfolio: {
+      currency: data.portfolio?.currency ?? "PKR",
+      totalMarketValue: data.portfolio?.totalMarketValue ?? 0,
+      totalCostBasis: data.portfolio?.totalCostBasis ?? 0,
+      totalGain: data.portfolio?.totalGain ?? 0,
+      totalGainPct: data.portfolio?.totalGainPct ?? 0,
+      valueInUserCurrency: data.portfolio?.valueInUserCurrency ?? 0,
+      holdings: data.portfolio?.holdings ?? [],
+      lastQuoteAt: data.portfolio?.lastQuoteAt ?? null,
+      history: data.portfolio?.history ?? [],
+      investmentAccounts: data.portfolio?.investmentAccounts ?? [],
+      transactions: data.portfolio?.transactions ?? [],
+    },
+  };
 }
 
 export function useAccounts() {
@@ -203,6 +249,7 @@ export function useCreateAccount() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["portfolio"] });
     },
   });
 }
@@ -210,7 +257,9 @@ export function useCreateAccount() {
 export function useUpdateAccount() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: Partial<CreateAccountInput> & { id: string; isActive?: boolean }) =>
+    mutationFn: (
+      data: Partial<CreateAccountInput> & { id: string; isActive?: boolean },
+    ) =>
       apiFetch<FinancialAccount>("/api/accounts", {
         method: "PUT",
         body: JSON.stringify(data),
@@ -218,6 +267,7 @@ export function useUpdateAccount() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["portfolio"] });
     },
   });
 }
@@ -230,6 +280,7 @@ export function useDeleteAccount() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["portfolio"] });
     },
   });
 }
@@ -390,7 +441,9 @@ export function useCreateRecurring() {
 export function useUpdateRecurring() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: Partial<CreateRecurringInput> & { id: string; isActive?: boolean }) =>
+    mutationFn: (
+      data: Partial<CreateRecurringInput> & { id: string; isActive?: boolean },
+    ) =>
       apiFetch<RecurringTemplate>("/api/recurring", {
         method: "PUT",
         body: JSON.stringify(data),
@@ -446,17 +499,26 @@ export function useUpdateProfile() {
   });
 }
 
-export function useCategoryReport(month: number, year: number, type: "INCOME" | "EXPENSE") {
+export function useCategoryReport(
+  month: number,
+  year: number,
+  type: "INCOME" | "EXPENSE",
+) {
   return useQuery({
     queryKey: ["category-report", month, year, type],
     queryFn: () =>
-      apiFetch<Array<{ name: string; color: string; amount: number; count: number; percentage: number }>>(
-        "/api/dashboard",
-        {
-          method: "POST",
-          body: JSON.stringify({ month, year, type }),
-        },
-      ),
+      apiFetch<
+        Array<{
+          name: string;
+          color: string;
+          amount: number;
+          count: number;
+          percentage: number;
+        }>
+      >("/api/dashboard", {
+        method: "POST",
+        body: JSON.stringify({ month, year, type }),
+      }),
   });
 }
 
@@ -576,7 +638,12 @@ export function useCreateScheduledTransfer() {
 export function useUpdateScheduledTransfer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: Partial<CreateScheduledTransferInput> & { id: string; isActive?: boolean }) =>
+    mutationFn: (
+      data: Partial<CreateScheduledTransferInput> & {
+        id: string;
+        isActive?: boolean;
+      },
+    ) =>
       apiFetch<ScheduledTransfer>("/api/scheduled-transfers", {
         method: "PUT",
         body: JSON.stringify(data),
@@ -602,7 +669,8 @@ export function useReconciliations(accountId?: string) {
   const params = accountId ? `?accountId=${accountId}` : "";
   return useQuery({
     queryKey: ["reconciliations", accountId],
-    queryFn: () => apiFetch<AccountReconciliation[]>(`/api/reconciliation${params}`),
+    queryFn: () =>
+      apiFetch<AccountReconciliation[]>(`/api/reconciliation${params}`),
   });
 }
 
@@ -623,7 +691,8 @@ export function useCreateReconciliation() {
 export function useTransactionSplits(transactionId: string) {
   return useQuery({
     queryKey: ["transaction-splits", transactionId],
-    queryFn: () => apiFetch<TransactionSplit[]>(`/api/transactions/${transactionId}/splits`),
+    queryFn: () =>
+      apiFetch<TransactionSplit[]>(`/api/transactions/${transactionId}/splits`),
     enabled: !!transactionId,
   });
 }
@@ -632,10 +701,13 @@ export function useImportTransactions() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (csv: string) =>
-      apiFetch<{ created: number; skipped: number; skippedDetails: string[] }>("/api/import", {
-        method: "POST",
-        body: JSON.stringify({ csv }),
-      }),
+      apiFetch<{ created: number; skipped: number; skippedDetails: string[] }>(
+        "/api/import",
+        {
+          method: "POST",
+          body: JSON.stringify({ csv }),
+        },
+      ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
@@ -648,10 +720,13 @@ export function useImportOfx() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (ofx: string) =>
-      apiFetch<{ created: number; skipped: number; skippedDetails: string[] }>("/api/import", {
-        method: "POST",
-        body: JSON.stringify({ ofx }),
-      }),
+      apiFetch<{ created: number; skipped: number; skippedDetails: string[] }>(
+        "/api/import",
+        {
+          method: "POST",
+          body: JSON.stringify({ ofx }),
+        },
+      ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["accounts"] });

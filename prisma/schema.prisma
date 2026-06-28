@@ -36,6 +36,8 @@ model User {
   auditLogs         AuditLog[]
   apiKeys           ApiKey[]
   aiChatMessages    AiChatMessage[]
+  portfolioHoldings PortfolioHolding[]
+  stockTransactions   StockTransaction[]
 
   @@map("user")
 }
@@ -146,6 +148,7 @@ model FinancialAccount {
   scheduledFrom      ScheduledTransfer[] @relation("ScheduledFrom")
   scheduledTo        ScheduledTransfer[] @relation("ScheduledTo")
   reconciliations    AccountReconciliation[]
+  portfolioHoldings  PortfolioHolding[]
 
   @@index([userId])
   @@map("financial_account")
@@ -157,7 +160,6 @@ model Category {
   type            TransactionType
   color           String          @default("#868e96")
   icon            String          @default("tag")
-  isDefault       Boolean         @default(false)
   isTaxDeductible Boolean         @default(false)
   parentId        String?
   parent          Category?       @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
@@ -504,4 +506,108 @@ model ExchangeRateCache {
   @@unique([base])
   @@index([expiresAt])
   @@map("exchange_rate_cache")
+}
+
+// ─── PSX & Portfolio ─────────────────────────────────────────────────────────
+
+enum StockTransactionType {
+  OPENING
+  BUY
+  SELL
+}
+
+model PsxSymbol {
+  symbol     String   @id
+  name       String
+  sectorName String?
+  isETF      Boolean  @default(false)
+  isDebt     Boolean  @default(false)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  quotes   PsxQuote[]
+  holdings PortfolioHolding[]
+
+  @@index([isDebt, isActive])
+  @@map("psx_symbol")
+}
+
+model PsxQuote {
+  id         String    @id @default(cuid())
+  symbol     String
+  symbolRef  PsxSymbol @relation(fields: [symbol], references: [symbol], onDelete: Cascade)
+  ldcp       Decimal   @db.Decimal(14, 4)
+  open       Decimal   @db.Decimal(14, 4)
+  high       Decimal   @db.Decimal(14, 4)
+  low        Decimal   @db.Decimal(14, 4)
+  close      Decimal   @db.Decimal(14, 4)
+  change     Decimal   @db.Decimal(14, 4)
+  changePct  Decimal   @db.Decimal(10, 4)
+  volume     BigInt
+  fetchedAt  DateTime  @default(now())
+  hourBucket String
+
+  @@unique([symbol, hourBucket])
+  @@index([symbol, fetchedAt])
+  @@index([fetchedAt])
+  @@map("psx_quote")
+}
+
+model PsxSyncRun {
+  id             String    @id @default(cuid())
+  status         String
+  source         String    @default("market-watch")
+  symbolsCount   Int       @default(0)
+  quotesUpserted Int       @default(0)
+  error          String?
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+
+  @@index([startedAt])
+  @@map("psx_sync_run")
+}
+
+model PortfolioHolding {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  symbol    String
+  symbolRef PsxSymbol        @relation(fields: [symbol], references: [symbol], onDelete: Restrict)
+  accountId String
+  account   FinancialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  shares    Decimal          @default(0) @db.Decimal(14, 4)
+  avgCost   Decimal          @default(0) @db.Decimal(14, 4)
+  notes     String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  transactions StockTransaction[]
+
+  @@unique([userId, symbol, accountId])
+  @@index([userId])
+  @@index([accountId])
+  @@map("portfolio_holding")
+}
+
+model StockTransaction {
+  id            String               @id @default(cuid())
+  userId        String
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  holdingId     String
+  holding       PortfolioHolding     @relation(fields: [holdingId], references: [id], onDelete: Cascade)
+  type          StockTransactionType
+  shares        Decimal              @db.Decimal(14, 4)
+  pricePerShare Decimal              @db.Decimal(14, 4)
+  fees          Decimal              @default(0) @db.Decimal(14, 2)
+  totalAmount   Decimal              @db.Decimal(14, 2)
+  date          DateTime             @default(now())
+  notes         String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  @@index([userId])
+  @@index([holdingId])
+  @@index([date])
+  @@map("stock_transaction")
 }

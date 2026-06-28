@@ -10,10 +10,10 @@ import {
   Button,
   Group,
   Stack,
-  ColorInput,
 } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { CurrencyAmountInput } from "@/components/ui/currency-amount-input";
+import { RandomColorInput } from "@/components/ui/random-color-input";
 import { notifications } from "@mantine/notifications";
 import {
   createSavingsGoalSchema,
@@ -176,7 +176,7 @@ export function SavingsGoalFormModal({
           <Controller
             name="color"
             control={control}
-            render={({ field }) => <ColorInput label="Color" {...field} />}
+            render={({ field }) => <RandomColorInput label="Color" {...field} />}
           />
 
           <Group justify="flex-end" mt="md">

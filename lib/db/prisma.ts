@@ -17,7 +17,12 @@ function getPrismaClient() {
   const cached = globalForPrisma.prisma;
 
   // Recreate after schema changes during dev HMR (stale singleton lacks new models)
-  if (cached && "exchangeRateCache" in cached && "recurringTemplate" in cached) {
+  if (
+    cached &&
+    "exchangeRateCache" in cached &&
+    "recurringTemplate" in cached &&
+    "stockTransaction" in cached
+  ) {
     return cached;
   }
 

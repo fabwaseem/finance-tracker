@@ -10,7 +10,6 @@ import {
   Button,
   Group,
   Stack,
-  ColorInput,
   Switch,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
@@ -20,6 +19,7 @@ import {
 } from "@/lib/validations/category";
 import { useCreateCategory, useUpdateCategory, useCategories } from "@/hooks/use-finance";
 import { IconPicker } from "@/components/ui/icon-picker";
+import { RandomColorInput } from "@/components/ui/random-color-input";
 import type { Category } from "@/types";
 
 type CategoryFormModalProps = {
@@ -125,7 +125,6 @@ export function CategoryFormModal({
               render={({ field }) => (
                 <Select
                   label="Type"
-                  disabled={!!category?.isDefault}
                   data={[
                     { value: "INCOME", label: "Income" },
                     { value: "EXPENSE", label: "Expense" },
@@ -137,7 +136,7 @@ export function CategoryFormModal({
             <Controller
               name="color"
               control={control}
-              render={({ field }) => <ColorInput label="Color" {...field} />}
+              render={({ field }) => <RandomColorInput label="Color" {...field} />}
             />
           </Group>
 

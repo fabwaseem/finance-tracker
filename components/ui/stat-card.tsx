@@ -10,23 +10,35 @@ import {
   Box,
 } from "@mantine/core";
 import type { ReactNode } from "react";
+import { MoneyValue } from "@/components/ui/money-value";
 
 const accentMap: Record<string, string> = {
   blue: "var(--mantine-color-blue-6)",
   teal: "var(--mantine-color-teal-6)",
   red: "var(--mantine-color-red-6)",
   orange: "var(--mantine-color-orange-6)",
+  violet: "var(--mantine-color-violet-6)",
 };
 
 type StatCardProps = {
   title: string;
-  value: string;
+  amount: number;
+  currency: string;
   icon: ReactNode;
   color: string;
   subtitle?: string;
+  valueColor?: string;
 };
 
-export function StatCard({ title, value, icon, color, subtitle }: StatCardProps) {
+export function StatCard({
+  title,
+  amount,
+  currency,
+  icon,
+  color,
+  subtitle,
+  valueColor,
+}: StatCardProps) {
   return (
     <Paper
       p="lg"
@@ -39,9 +51,16 @@ export function StatCard({ title, value, icon, color, subtitle }: StatCardProps)
           <Text size="xs" c="dimmed" tt="uppercase" fw={700} lh={1.3}>
             {title}
           </Text>
-          <Text fw={800} size="xl" mt={6} lh={1.2} truncate>
-            {value}
-          </Text>
+          <Box mt={6}>
+            <MoneyValue
+              amount={amount}
+              currency={currency}
+              fw={800}
+              size="xl"
+              c={valueColor}
+              truncate
+            />
+          </Box>
           {subtitle && (
             <Text size="xs" c="dimmed" mt={6}>
               {subtitle}

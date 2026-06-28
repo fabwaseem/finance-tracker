@@ -37,6 +37,7 @@ export async function getAccountBalanceHistory(
   const transactions = await prisma.transaction.findMany({
     where: {
       userId,
+      deletedAt: null,
       OR: [{ accountId }, { toAccountId: accountId }],
       date: { gte: startDate },
     },

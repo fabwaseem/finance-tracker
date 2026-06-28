@@ -19,6 +19,7 @@ import { TransactionsTable } from "@/components/transactions/transactions-table"
 import { BalanceHistoryChart } from "@/components/charts/finance-charts";
 import { PageHeader } from "@/components/ui/page-header";
 import { CurrencyBalance } from "@/components/ui/currency-amount";
+import { formatCurrency } from "@/lib/utils/currency";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/utils/format";
 import { dashboardRoutes } from "@/lib/routes";
 import { ReconciliationPanel } from "@/components/reconciliation/reconciliation-panel";
@@ -102,12 +103,20 @@ export default function AccountDetailPage({ params }: PageProps) {
           )}
         </Group>
         <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
-          Current Balance
+          {account.type === "INVESTMENT" && (account.portfolioValue ?? 0) > 0
+            ? "Total Balance (cash + PSX)"
+            : "Current Balance"}
         </Text>
         <CurrencyBalance
-          amount={Number(account.balance)}
+          amount={Number(account.totalBalance ?? account.effectiveBalance ?? account.balance)}
           currency={account.currency}
         />
+        {account.type === "INVESTMENT" && (account.portfolioValue ?? 0) > 0 && (
+          <Text size="sm" c="dimmed" mt="xs">
+            Cash {formatCurrency(Number(account.cashBalance ?? account.balance), account.currency)} · Stocks{" "}
+            {formatCurrency(account.portfolioValue ?? 0, account.currency)}
+          </Text>
+        )}
       </Paper>
 
       <BalanceHistoryChart

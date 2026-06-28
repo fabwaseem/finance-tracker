@@ -16,6 +16,7 @@ import {
 import { useDashboard, useUserCurrency, usePopularTags } from "@/hooks/use-finance";
 import { TrendChart, CategoryPieChart, ReportBarChart } from "@/components/charts/finance-charts";
 import { PageHeader } from "@/components/ui/page-header";
+import { SummaryMetric } from "@/components/ui/money-value";
 import { formatCurrency } from "@/lib/utils/currency";
 import { getCurrentMonthYear, formatMonthYear } from "@/lib/utils/format";
 import { apiFetch } from "@/lib/utils/api";
@@ -87,41 +88,43 @@ export default function ReportsPage() {
 
       <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={{ base: "sm", sm: "md" }}>
         <Paper p="md" radius="lg" className="stat-card" style={{ "--stat-accent": "var(--mantine-color-teal-6)" } as React.CSSProperties}>
-          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
-            Total Income
-          </Text>
-          <Text fw={700} size="xl" c="teal">
-            {formatCurrency(totalIncome, currency)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {formatMonthYear(month, year)}
-          </Text>
+          <SummaryMetric
+            label="Total Income"
+            amount={totalIncome}
+            currency={currency}
+            amountColor="teal"
+            footer={
+              <Text size="xs" c="dimmed">
+                {formatMonthYear(month, year)}
+              </Text>
+            }
+          />
         </Paper>
         <Paper p="md" radius="lg" className="stat-card" style={{ "--stat-accent": "var(--mantine-color-red-6)" } as React.CSSProperties}>
-          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
-            Total Expenses
-          </Text>
-          <Text fw={700} size="xl" c="red">
-            {formatCurrency(totalExpenses, currency)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            {formatMonthYear(month, year)}
-          </Text>
+          <SummaryMetric
+            label="Total Expenses"
+            amount={totalExpenses}
+            currency={currency}
+            amountColor="red"
+            footer={
+              <Text size="xs" c="dimmed">
+                {formatMonthYear(month, year)}
+              </Text>
+            }
+          />
         </Paper>
         <Paper p="md" radius="lg" className="stat-card" style={{ "--stat-accent": "var(--mantine-color-blue-6)" } as React.CSSProperties}>
-          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
-            Net Savings
-          </Text>
-          <Text
-            fw={700}
-            size="xl"
-            c={totalIncome - totalExpenses >= 0 ? "teal" : "red"}
-          >
-            {formatCurrency(totalIncome - totalExpenses, currency)}
-          </Text>
-          <Text size="xs" c="dimmed">
-            Income minus expenses
-          </Text>
+          <SummaryMetric
+            label="Net Savings"
+            amount={totalIncome - totalExpenses}
+            currency={currency}
+            amountColor={totalIncome - totalExpenses >= 0 ? "teal" : "red"}
+            footer={
+              <Text size="xs" c="dimmed">
+                Income minus expenses
+              </Text>
+            }
+          />
         </Paper>
       </SimpleGrid>
 

@@ -15,6 +15,7 @@ import {
   IconTarget,
   IconCreditCard,
   IconFileImport,
+  IconChartLine,
   IconRobot,
 } from "@tabler/icons-react";
 import Link from "next/link";
@@ -35,6 +36,7 @@ const moreNavItems = [
   { label: "Import / Export", href: dashboardRoutes.importExport, icon: IconFileImport },
   { label: "Reports", href: dashboardRoutes.reports, icon: IconReportAnalytics },
   { label: "Recurring", href: dashboardRoutes.recurring, icon: IconRepeat },
+  { label: "PSX Portfolio", href: dashboardRoutes.portfolio, icon: IconChartLine },
   { label: "AI Assistant", href: dashboardRoutes.ai, icon: IconRobot },
   { label: "Settings", href: dashboardRoutes.settings, icon: IconSettings },
 ];

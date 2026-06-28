@@ -4,6 +4,7 @@ import { Stack, Paper, Title, Text, SimpleGrid, Badge, Table, Progress, Group } 
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/utils/api";
 import { PageHeader } from "@/components/ui/page-header";
+import { SummaryMetric } from "@/components/ui/money-value";
 import { formatCurrency } from "@/lib/utils/currency";
 import { useUserCurrency } from "@/hooks/use-finance";
 import { getCurrentMonthYear } from "@/lib/utils/format";
@@ -43,16 +44,31 @@ export default function InsightsPage() {
               <Title order={3}>{data.fire.savingsRate}%</Title>
             </Paper>
             <Paper p="md" radius="lg" withBorder>
-              <Text size="xs" c="dimmed">Net worth</Text>
-              <Title order={3}>{formatCurrency(data.netWorth.current.netWorth, currency)}</Title>
+              <SummaryMetric
+                label="Net worth"
+                amount={data.netWorth.current.netWorth}
+                currency={currency}
+                labelTransform="none"
+                amountSize="xl"
+              />
             </Paper>
             <Paper p="md" radius="lg" withBorder>
-              <Text size="xs" c="dimmed">30-day forecast</Text>
-              <Title order={3}>{formatCurrency(data.cashFlow.projectedBalance, currency)}</Title>
+              <SummaryMetric
+                label="30-day forecast"
+                amount={data.cashFlow.projectedBalance}
+                currency={currency}
+                labelTransform="none"
+                amountSize="xl"
+              />
             </Paper>
             <Paper p="md" radius="lg" withBorder>
-              <Text size="xs" c="dimmed">FIRE target</Text>
-              <Title order={3}>{formatCurrency(data.fire.fireNumber, currency)}</Title>
+              <SummaryMetric
+                label="FIRE target"
+                amount={data.fire.fireNumber}
+                currency={currency}
+                labelTransform="none"
+                amountSize="xl"
+              />
             </Paper>
           </SimpleGrid>
 
@@ -68,18 +84,27 @@ export default function InsightsPage() {
           <Paper p="md" radius="lg" withBorder>
             <Title order={4} mb="sm">Net worth breakdown</Title>
             <SimpleGrid cols={{ base: 1, sm: 3 }}>
-              <div>
-                <Text size="xs" c="dimmed">Assets</Text>
-                <Text fw={600}>{formatCurrency(data.netWorth.current.assets, currency)}</Text>
-              </div>
-              <div>
-                <Text size="xs" c="dimmed">Liabilities</Text>
-                <Text fw={600}>{formatCurrency(data.netWorth.current.liabilities, currency)}</Text>
-              </div>
-              <div>
-                <Text size="xs" c="dimmed">Net worth</Text>
-                <Text fw={600}>{formatCurrency(data.netWorth.current.netWorth, currency)}</Text>
-              </div>
+              <SummaryMetric
+                label="Assets"
+                amount={data.netWorth.current.assets}
+                currency={currency}
+                labelTransform="none"
+                amountSize="md"
+              />
+              <SummaryMetric
+                label="Liabilities"
+                amount={data.netWorth.current.liabilities}
+                currency={currency}
+                labelTransform="none"
+                amountSize="md"
+              />
+              <SummaryMetric
+                label="Net worth"
+                amount={data.netWorth.current.netWorth}
+                currency={currency}
+                labelTransform="none"
+                amountSize="md"
+              />
             </SimpleGrid>
           </Paper>
 

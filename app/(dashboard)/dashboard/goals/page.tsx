@@ -24,6 +24,7 @@ import {
 import { SavingsGoalFormModal } from "@/components/goals/savings-goal-form-modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import { AmountInWords } from "@/components/ui/amount-in-words";
 import { formatCurrency } from "@/lib/utils/currency";
 import type { SavingsGoal } from "@/types";
 
@@ -129,10 +130,13 @@ export default function GoalsPage() {
                   </Menu>
                 </Group>
 
-                <Group justify="space-between" mb={6}>
-                  <Text size="sm" c="dimmed">
-                    {formatCurrency(current, currency)} of {formatCurrency(target, currency)}
-                  </Text>
+                <Group justify="space-between" mb={6} align="flex-end">
+                  <Stack gap={2}>
+                    <Text size="sm" c="dimmed">
+                      {formatCurrency(current, currency)} of {formatCurrency(target, currency)}
+                    </Text>
+                    <AmountInWords amount={target} currency={currency} />
+                  </Stack>
                   <Text size="sm" fw={600}>{percent}%</Text>
                 </Group>
                 <Progress value={percent} color="teal" size="lg" radius="xl" />

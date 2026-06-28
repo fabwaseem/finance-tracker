@@ -2,13 +2,11 @@
 
 import { useState } from "react";
 import {
-  Title,
   Text,
   Group,
   Button,
   Stack,
   Paper,
-  Badge,
   ActionIcon,
   Menu,
   SimpleGrid,
@@ -58,11 +56,6 @@ function CategoryGrid({
               />
               <div>
                 <Text fw={500}>{category.name}</Text>
-                {category.isDefault && (
-                  <Badge size="xs" variant="light" mt={2}>
-                    Default
-                  </Badge>
-                )}
               </div>
             </Group>
             <Menu shadow="md" width={140}>
@@ -78,15 +71,13 @@ function CategoryGrid({
                 >
                   Edit
                 </Menu.Item>
-                {!category.isDefault && (
-                  <Menu.Item
-                    color="red"
-                    leftSection={<IconTrash size={14} />}
-                    onClick={() => onDelete(category)}
-                  >
-                    Delete
-                  </Menu.Item>
-                )}
+                <Menu.Item
+                  color="red"
+                  leftSection={<IconTrash size={14} />}
+                  onClick={() => onDelete(category)}
+                >
+                  Delete
+                </Menu.Item>
               </Menu.Dropdown>
             </Menu>
           </Group>

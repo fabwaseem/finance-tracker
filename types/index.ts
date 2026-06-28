@@ -8,6 +8,8 @@ export type FinancialAccount = {
   icon: string;
   isActive: boolean;
   description?: string | null;
+  portfolioValue?: number;
+  effectiveBalance?: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -18,7 +20,6 @@ export type Category = {
   type: "INCOME" | "EXPENSE" | "TRANSFER";
   color: string;
   icon: string;
-  isDefault: boolean;
   parentId?: string | null;
   isTaxDeductible?: boolean;
   parent?: Category | null;
@@ -128,11 +129,66 @@ export type TransactionAttachment = {
   createdAt: string;
 };
 
+export type StockTransaction = {
+  id: string;
+  type: "OPENING" | "BUY" | "SELL";
+  shares: number;
+  pricePerShare: number;
+  fees: number;
+  totalAmount: number;
+  date: string;
+  notes: string | null;
+  holding?: {
+    id: string;
+    symbol: string;
+    name: string;
+    accountId: string;
+    accountName: string;
+  };
+};
+
+export type PortfolioHolding = {
+  id: string;
+  symbol: string;
+  name: string;
+  sectorName: string | null;
+  shares: number;
+  avgCost: number;
+  price: number;
+  marketValue: number;
+  costBasis: number;
+  gain: number;
+  gainPct: number;
+  changePct: number;
+  accountId: string;
+  accountName: string;
+  notes: string | null;
+  quoteAt: string | null;
+  transactions: StockTransaction[];
+};
+
+export type PortfolioData = {
+  currency: string;
+  totalMarketValue: number;
+  totalCostBasis: number;
+  totalGain: number;
+  totalGainPct: number;
+  valueInUserCurrency?: number;
+  holdings: PortfolioHolding[];
+  lastQuoteAt: string | null;
+  history: Array<{ date: string; value: number }>;
+  investmentAccounts: Array<{ id: string; name: string; balance: number | string; currency: string }>;
+  transactions: StockTransaction[];
+};
+
 export type DashboardData = {
   totalBalance: number;
+  cashTotal: number;
+  totalWealth: number;
   income: number;
   expenses: number;
   netCashFlow: number;
+  portfolio: PortfolioData;
   accounts: FinancialAccount[];
   recentTransactions: Transaction[];
   categoryBreakdown: Array<{ name: string; color: string; amount: number }>;
@@ -186,6 +242,9 @@ export type Notification = {
 export type AccountDetail = FinancialAccount & {
   transactions: Transaction[];
   balanceHistory: Array<{ month: string; balance: number }>;
+  cashBalance?: number;
+  portfolioValue?: number;
+  totalBalance?: number;
 };
 
 export type PopularTag = {

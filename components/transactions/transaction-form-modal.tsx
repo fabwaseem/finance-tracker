@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useForm, Controller, useFieldArray, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -48,6 +48,13 @@ import { TransactionAttachments } from "@/components/transactions/transaction-at
 import type { Transaction } from "@/types";
 import type { TransactionDraft } from "@/lib/types/ai";
 import { getCurrencySymbol } from "@/lib/utils/currency";
+import {
+  getLeafCategoryOptions,
+  getParentCategories,
+  getSubCategories,
+  resolveCategoryId,
+  splitCategorySelection,
+} from "@/lib/utils/categories";
 
 type TransactionFormModalProps = {
   opened: boolean;
@@ -75,6 +82,8 @@ export function TransactionFormModal({
     confidence: number;
     reason?: string;
   } | null>(null);
+  const [parentCategoryId, setParentCategoryId] = useState<string | null>(null);
+  const [subCategoryId, setSubCategoryId] = useState<string | null>(null);
 
   const { reset, control, handleSubmit, watch, setValue, formState } =
     useForm<CreateTransactionInput>({
@@ -104,6 +113,12 @@ export function TransactionFormModal({
   const { data: categories = [] } = useCategories(
     watchType === "TRANSFER" ? undefined : watchType,
   );
+  const parentCategories = getParentCategories(categories);
+  const subCategories = parentCategoryId
+    ? getSubCategories(categories, parentCategoryId)
+    : [];
+  const leafCategoryOptions = getLeafCategoryOptions(categories);
+  const subCategoryRequired = subCategories.length > 0 && !subCategoryId;
   const { data: popularTags = [] } = usePopularTags();
   const tagSuggestions = popularTags.map((t) => t.tag);
 
@@ -113,6 +128,16 @@ export function TransactionFormModal({
 
   const defaultAccountId =
     accounts.find((a) => a.isActive)?.id ?? accounts[0]?.id ?? "";
+  const previousTypeRef = useRef(watchType);
+
+  const applyCategorySelection = useCallback(
+    (parentId: string | null, subId: string | null) => {
+      setParentCategoryId(parentId);
+      setSubCategoryId(subId);
+      setValue("categoryId", resolveCategoryId(parentId, subId, categories));
+    },
+    [categories, setValue],
+  );
 
   const applyDraft = useCallback(
     (draft: TransactionDraft) => {
@@ -122,11 +147,14 @@ export function TransactionFormModal({
       if (draft.notes) setValue("notes", draft.notes);
       if (draft.date) setValue("date", new Date(draft.date));
       if (draft.accountId) setValue("accountId", draft.accountId);
-      if (draft.categoryId) setValue("categoryId", draft.categoryId);
+      if (draft.categoryId) {
+        const selection = splitCategorySelection(draft.categoryId, categories);
+        applyCategorySelection(selection.parentCategoryId, selection.subCategoryId);
+      }
       if (draft.toAccountId) setValue("toAccountId", draft.toAccountId);
       if (draft.tags?.length) setValue("tags", draft.tags);
     },
-    [setValue],
+    [setValue, categories, applyCategorySelection],
   );
 
   useEffect(() => {
@@ -185,6 +213,45 @@ export function TransactionFormModal({
   }, [opened, transaction?.id, initialDraft, defaultAccountId, reset]);
 
   useEffect(() => {
+    if (!opened || transaction) return;
+    if (previousTypeRef.current === watchType) return;
+    previousTypeRef.current = watchType;
+    applyCategorySelection(null, null);
+  }, [watchType, opened, transaction, applyCategorySelection]);
+
+  useEffect(() => {
+    if (!opened) {
+      previousTypeRef.current = watchType;
+    }
+  }, [opened, watchType]);
+
+  useEffect(() => {
+    if (!opened || watchType === "TRANSFER" || useSplits) return;
+
+    const categoryId =
+      transaction?.categoryId ??
+      initialDraft?.categoryId ??
+      null;
+
+    if (transaction || initialDraft) {
+      const selection = splitCategorySelection(categoryId, categories);
+      setParentCategoryId(selection.parentCategoryId);
+      setSubCategoryId(selection.subCategoryId);
+      return;
+    }
+
+    setParentCategoryId(null);
+    setSubCategoryId(null);
+  }, [
+    opened,
+    transaction?.categoryId,
+    initialDraft?.categoryId,
+    categories,
+    watchType,
+    useSplits,
+  ]);
+
+  useEffect(() => {
     if (!aiEnabled || !debouncedDescription?.trim() || watchType === "TRANSFER" || transaction) {
       setCategorySuggestion(null);
       return;
@@ -234,6 +301,19 @@ export function TransactionFormModal({
 
   const onSubmit = handleSubmit(async (values) => {
     try {
+      if (
+        !useSplits &&
+        values.type !== "TRANSFER" &&
+        subCategoryRequired
+      ) {
+        notifications.show({
+          title: "Sub-category required",
+          message: "Choose a sub-category for the selected category",
+          color: "red",
+        });
+        return;
+      }
+
       if (!transaction && aiEnabled) {
         const dupCheck = await duplicateMutation.mutateAsync({
           type: values.type,
@@ -364,7 +444,14 @@ export function TransactionFormModal({
                 variant="light"
                 color="teal"
                 style={{ cursor: "pointer" }}
-                onClick={() => setValue("categoryId", categorySuggestion.categoryId)}
+                onClick={() => {
+                  if (!categorySuggestion.categoryId) return;
+                  const selection = splitCategorySelection(
+                    categorySuggestion.categoryId,
+                    categories,
+                  );
+                  applyCategorySelection(selection.parentCategoryId, selection.subCategoryId);
+                }}
               >
                 Suggest: {suggestedCategory.name} ({Math.round(categorySuggestion.confidence * 100)}%)
               </Badge>
@@ -409,25 +496,38 @@ export function TransactionFormModal({
                 )}
               />
             ) : (
-              <Controller
-                name="categoryId"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    label="Category"
-                    clearable
-                    disabled={useSplits}
-                    data={categories.map((c) => ({
-                      value: c.id,
-                      label: c.name,
-                    }))}
-                    value={field.value ?? null}
-                    onChange={field.onChange}
-                  />
-                )}
+              <Select
+                label="Category"
+                clearable
+                disabled={useSplits}
+                data={parentCategories.map((category) => ({
+                  value: category.id,
+                  label: category.name,
+                }))}
+                value={parentCategoryId}
+                onChange={(value) => {
+                  applyCategorySelection(value, null);
+                }}
               />
             )}
           </Group>
+
+          {watchType !== "TRANSFER" && !useSplits && subCategories.length > 0 && (
+            <Select
+              label="Sub-category"
+              required
+              clearable
+              data={subCategories.map((category) => ({
+                value: category.id,
+                label: category.name,
+              }))}
+              value={subCategoryId}
+              onChange={(value) => {
+                applyCategorySelection(parentCategoryId, value);
+              }}
+              error={subCategoryRequired ? "Sub-category is required" : undefined}
+            />
+          )}
 
           {watchType !== "TRANSFER" && (
             <>
@@ -459,10 +559,7 @@ export function TransactionFormModal({
                         render={({ field: splitField }) => (
                           <Select
                             label={index === 0 ? "Category" : undefined}
-                            data={categories.map((c) => ({
-                              value: c.id,
-                              label: c.name,
-                            }))}
+                            data={leafCategoryOptions}
                             {...splitField}
                           />
                         )}

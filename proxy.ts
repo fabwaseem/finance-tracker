@@ -2,13 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { dashboardRoutes } from "@/lib/routes";
 
-const authRoutes = ["/login", "/register", "/forgot-password", "/reset-password"];
+const authRoutes = [
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const isProtected =
-    pathname === dashboardRoutes.home || pathname.startsWith(`${dashboardRoutes.home}/`);
+    pathname === dashboardRoutes.home ||
+    pathname.startsWith(`${dashboardRoutes.home}/`);
   const isAuthRoute = authRoutes.some((route) => pathname === route);
 
   if (!isProtected && !isAuthRoute) {
@@ -33,5 +39,12 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard", "/dashboard/:path*", "/login", "/register", "/forgot-password", "/reset-password"],
+  matcher: [
+    "/dashboard",
+    "/dashboard/:path*",
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/reset-password",
+  ],
 };

@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { jsonError, jsonOk, handleApiError } from "@/lib/api/response";
 import { prisma } from "@/lib/db/prisma";
 import { getAccountBalanceHistory } from "@/lib/services/accounts";
+import { getEffectiveAccountBalance } from "@/lib/services/portfolio";
 
 async function getUserId() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -23,6 +24,7 @@ export async function GET(
       where: { id, userId },
       include: {
         transactions: {
+          where: { deletedAt: null },
           orderBy: { date: "desc" },
           take: 10,
           include: { category: true, toAccount: true },
@@ -33,8 +35,9 @@ export async function GET(
     if (!account) return jsonError("Account not found", 404);
 
     const balanceHistory = await getAccountBalanceHistory(id, userId);
+    const balanceBreakdown = await getEffectiveAccountBalance(account, userId);
 
-    return jsonOk({ ...account, balanceHistory });
+    return jsonOk({ ...account, balanceHistory, ...balanceBreakdown });
   } catch (error) {
     return handleApiError(error);
   }

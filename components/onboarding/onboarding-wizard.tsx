@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Modal, Stack, Text, Button, Stepper, Group } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { useRouter } from "next/navigation";
@@ -14,10 +14,15 @@ export function OnboardingWizard() {
   const updatePrefs = useUpdatePreferences();
   const router = useRouter();
 
+  const hasPrompted = useRef(false);
+
   useEffect(() => {
-    if (isLoading || !preferences) return;
-    if (!preferences.onboardingCompleted) open();
-  }, [isLoading, preferences, open]);
+    if (isLoading || hasPrompted.current || !preferences) return;
+    if (!preferences.onboardingCompleted) {
+      hasPrompted.current = true;
+      open();
+    }
+  }, [isLoading, preferences?.onboardingCompleted, open]);
 
   const finish = async () => {
     await updatePrefs.mutateAsync({ onboardingCompleted: true });

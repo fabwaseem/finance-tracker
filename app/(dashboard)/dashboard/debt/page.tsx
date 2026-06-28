@@ -24,6 +24,7 @@ import {
 import { DebtFormModal } from "@/components/debt/debt-form-modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SummaryMetric } from "@/components/ui/money-value";
 import { formatCurrency } from "@/lib/utils/currency";
 import type { Debt } from "@/types";
 
@@ -73,12 +74,10 @@ export default function DebtPage() {
       {debts.length > 0 && (
         <Group mb="lg" grow>
           <Paper p="md" withBorder radius="md">
-            <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Total Balance</Text>
-            <Text size="xl" fw={700}>{formatCurrency(totalBalance, currency)}</Text>
+            <SummaryMetric label="Total Balance" amount={totalBalance} currency={currency} />
           </Paper>
           <Paper p="md" withBorder radius="md">
-            <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Monthly Minimums</Text>
-            <Text size="xl" fw={700}>{formatCurrency(totalMinimum, currency)}</Text>
+            <SummaryMetric label="Monthly Minimums" amount={totalMinimum} currency={currency} />
           </Paper>
         </Group>
       )}

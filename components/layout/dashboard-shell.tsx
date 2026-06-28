@@ -8,7 +8,7 @@ import {
   Text,
   Avatar,
   Menu,
-  UnstyledButton,
+  Button,
   rem,
   Box,
   Stack,
@@ -24,6 +24,7 @@ import {
   IconChartPie,
   IconRepeat,
   IconArrowsRightLeft,
+  IconChartLine,
   IconReportAnalytics,
   IconTarget,
   IconCreditCard,
@@ -50,6 +51,7 @@ const navItems = [
   { label: "Budgets", href: dashboardRoutes.budgets, icon: IconChartPie },
   { label: "Recurring", href: dashboardRoutes.recurring, icon: IconRepeat },
   { label: "Scheduled Transfers", href: dashboardRoutes.scheduledTransfers, icon: IconArrowsRightLeft },
+  { label: "PSX Portfolio", href: dashboardRoutes.portfolio, icon: IconChartLine },
   { label: "Goals", href: dashboardRoutes.goals, icon: IconTarget },
   { label: "Debt", href: dashboardRoutes.debt, icon: IconCreditCard },
   { label: "Import / Export", href: dashboardRoutes.importExport, icon: IconFileImport },
@@ -60,7 +62,9 @@ const navItems = [
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [opened, { toggle, close }] = useDisclosure();
-  const isMobile = useMediaQuery("(max-width: 48em)");
+  const isMobile = useMediaQuery("(max-width: 48em)", false, {
+    getInitialValueInEffect: true,
+  });
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = useSession();
@@ -91,7 +95,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <Group h="100%" px={{ base: "sm", sm: "md" }} justify="space-between" wrap="nowrap">
             <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
               <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Toggle navigation" />
-              <UnstyledButton component={Link} href={dashboardRoutes.home}>
+              <Button
+                component={Link}
+                href={dashboardRoutes.home}
+                variant="subtle"
+                color="gray"
+                px="xs"
+                styles={{ root: { height: "auto" } }}
+              >
                 <Group gap="xs" wrap="nowrap">
                   <Box
                     w={36}
@@ -110,7 +121,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                     Finance Tracker
                   </Text>
                 </Group>
-              </UnstyledButton>
+              </Button>
             </Group>
 
             <Group gap="xs" wrap="nowrap">
@@ -118,7 +129,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <ColorSchemeToggle />
               <Menu shadow="md" width={220} position="bottom-end">
                 <Menu.Target>
-                  <UnstyledButton>
+                  <Button
+                    variant="subtle"
+                    color="gray"
+                    aria-label="Account menu"
+                    px="xs"
+                    styles={{ root: { height: "auto" } }}
+                    rightSection={
+                      <IconChevronDown style={{ width: rem(14), height: rem(14) }} />
+                    }
+                  >
                     <Group gap="xs" wrap="nowrap">
                       <Avatar radius="xl" color="teal" size="md">
                         {session?.user?.name?.charAt(0)?.toUpperCase() ?? "U"}
@@ -131,9 +151,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                           {session?.user?.email}
                         </Text>
                       </Box>
-                      <IconChevronDown style={{ width: rem(14), height: rem(14) }} />
                     </Group>
-                  </UnstyledButton>
+                  </Button>
                 </Menu.Target>
                 <Menu.Dropdown>
                   <Menu.Label>{session?.user?.email}</Menu.Label>

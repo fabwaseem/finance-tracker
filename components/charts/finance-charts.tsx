@@ -16,6 +16,7 @@ import {
   Bar,
 } from "recharts";
 import { Paper, Text, Skeleton, Box } from "@mantine/core";
+import { useMounted } from "@mantine/hooks";
 import { formatCurrency, FALLBACK_CURRENCY } from "@/lib/utils/currency";
 import { useChartTheme } from "@/hooks/use-chart-theme";
 
@@ -25,7 +26,12 @@ type TrendChartProps = {
 };
 
 export function TrendChart({ data, currency = FALLBACK_CURRENCY }: TrendChartProps) {
+  const mounted = useMounted();
   const theme = useChartTheme();
+
+  if (!mounted) {
+    return <ChartSkeleton />;
+  }
 
   return (
     <Paper p={{ base: "md", sm: "lg" }} radius="lg" className="chart-card">
@@ -87,7 +93,12 @@ export function CategoryPieChart({
   currency = FALLBACK_CURRENCY,
   title = "Spending by Category",
 }: CategoryPieProps) {
+  const mounted = useMounted();
   const theme = useChartTheme();
+
+  if (!mounted) {
+    return <ChartSkeleton />;
+  }
 
   if (data.length === 0) {
     return (
@@ -152,7 +163,12 @@ export function ReportBarChart({
   currency = FALLBACK_CURRENCY,
   title = "Category Breakdown",
 }: ReportBarProps) {
+  const mounted = useMounted();
   const theme = useChartTheme();
+
+  if (!mounted) {
+    return <ChartSkeleton />;
+  }
 
   return (
     <Paper p={{ base: "md", sm: "lg" }} radius="lg" className="chart-card">
@@ -214,7 +230,12 @@ export function BalanceHistoryChart({
   currency = FALLBACK_CURRENCY,
   title = "Balance History",
 }: BalanceHistoryChartProps) {
+  const mounted = useMounted();
   const theme = useChartTheme();
+
+  if (!mounted) {
+    return <ChartSkeleton />;
+  }
 
   if (data.length === 0) {
     return (

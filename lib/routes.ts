@@ -9,6 +9,7 @@ export const dashboardRoutes = {
   budgets: `${DASHBOARD_BASE}/budgets`,
   recurring: `${DASHBOARD_BASE}/recurring`,
   scheduledTransfers: `${DASHBOARD_BASE}/scheduled-transfers`,
+  portfolio: `${DASHBOARD_BASE}/portfolio`,
   goals: `${DASHBOARD_BASE}/goals`,
   debt: `${DASHBOARD_BASE}/debt`,
   importExport: `${DASHBOARD_BASE}/import-export`,

@@ -95,10 +95,6 @@ export async function DELETE(request: Request) {
 
     const existing = await prisma.category.findFirst({ where: { id, userId } });
     if (!existing) return jsonError("Category not found", 404);
-    if (existing.isDefault) {
-      return jsonError("Default categories cannot be deleted", 400);
-    }
-
     await prisma.category.delete({ where: { id } });
     return jsonOk({ success: true });
   } catch (error) {

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import {
-  Title,
   Text,
   Group,
   Button,
@@ -12,6 +11,7 @@ import {
   ActionIcon,
   Menu,
   Stack,
+  Box,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { modals } from "@mantine/modals";
@@ -34,6 +34,7 @@ import { AccountFormModal } from "@/components/accounts/account-form-modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CurrencyBalance } from "@/components/ui/currency-amount";
+import { SummaryMetric } from "@/components/ui/money-value";
 import { formatCurrency } from "@/lib/utils/currency";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/utils/format";
 import { dashboardRoutes } from "@/lib/routes";
@@ -104,11 +105,10 @@ export default function AccountsPage() {
   };
 
   const activeAccounts = accounts.filter((a) => a.isActive);
-  const totalConverted = activeAccounts.reduce(
-    (sum, account) =>
-      sum + convert(Number(account.balance), account.currency || userCurrency),
-    0,
-  );
+  const totalConverted = activeAccounts.reduce((sum, account) => {
+    const amount = account.effectiveBalance ?? Number(account.balance);
+    return sum + convert(amount, account.currency || userCurrency);
+  }, 0);
   const hasMultipleCurrencies =
     new Set(activeAccounts.map((a) => a.currency)).size > 1;
 
@@ -126,17 +126,18 @@ export default function AccountsPage() {
 
       {!isLoading && activeAccounts.length > 0 && (
         <Paper p="md" radius="lg" className="stat-card" style={{ "--stat-accent": "var(--mantine-color-blue-6)" } as React.CSSProperties}>
-          <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
-            Total Balance
-          </Text>
-          <Text fw={700} size="xl">
-            {formatCurrency(totalConverted, userCurrency)}
-          </Text>
-          {hasMultipleCurrencies && !ratesLoading && (
-            <Text size="xs" c="dimmed">
-              Converted to {userCurrency} from {activeAccounts.length} accounts
-            </Text>
-          )}
+          <SummaryMetric
+            label="Total Balance"
+            amount={totalConverted}
+            currency={userCurrency}
+            footer={
+              hasMultipleCurrencies && !ratesLoading ? (
+                <Text size="xs" c="dimmed">
+                  Converted to {userCurrency} from {activeAccounts.length} accounts
+                </Text>
+              ) : undefined
+            }
+          />
         </Paper>
       )}
 
@@ -155,90 +156,83 @@ export default function AccountsPage() {
         />
       ) : (
         <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing={{ base: "sm", sm: "md" }}>
-          {accounts.map((account) => (
-            <Paper
-              key={account.id}
-              component={Link}
-              href={dashboardRoutes.accountDetail(account.id)}
-              withBorder
-              p="lg"
-              radius="lg"
-              className="account-card"
-              style={{
-                borderTop: `4px solid ${account.color}`,
-                opacity: account.isActive ? 1 : 0.6,
-                textDecoration: "none",
-                color: "inherit",
-                cursor: "pointer",
-              }}
-            >
-              <Group justify="space-between" align="flex-start" mb="md">
-                <div>
-                  <Text fw={600}>{account.name}</Text>
-                  <Badge size="sm" variant="light" mt={4}>
-                    {ACCOUNT_TYPE_LABELS[account.type] ?? account.type}
-                  </Badge>
-                </div>
-                <Menu shadow="md" width={160}>
-                  <Menu.Target>
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                      }}
-                    >
-                      <IconDots size={16} />
-                    </ActionIcon>
-                  </Menu.Target>
-                  <Menu.Dropdown>
-                    <Menu.Item
-                      leftSection={<IconPencil size={14} />}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        handleEdit(account);
-                      }}
-                    >
-                      Edit
-                    </Menu.Item>
-                    <Menu.Item
-                      leftSection={<IconEyeOff size={14} />}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        handleDeactivate(account);
-                      }}
-                    >
-                      {account.isActive ? "Deactivate" : "Activate"}
-                    </Menu.Item>
-                    <Menu.Item
-                      color="red"
-                      leftSection={<IconTrash size={14} />}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        handleDelete(account);
-                      }}
-                    >
-                      Delete
-                    </Menu.Item>
-                  </Menu.Dropdown>
-                </Menu>
-              </Group>
+          {accounts.map((account) => {
+            const accountHref = dashboardRoutes.accountDetail(account.id);
+            const linkStyle = {
+              textDecoration: "none" as const,
+              color: "inherit" as const,
+              display: "block" as const,
+            };
 
-              <CurrencyBalance
-                amount={Number(account.balance)}
-                currency={account.currency || userCurrency}
-              />
-              {account.description && (
-                <Text size="xs" c="dimmed" mt="xs">
-                  {account.description}
-                </Text>
-              )}
-            </Paper>
-          ))}
+            return (
+              <Paper
+                key={account.id}
+                withBorder
+                p="lg"
+                radius="lg"
+                className="account-card"
+                style={{
+                  borderTop: `4px solid ${account.color}`,
+                  opacity: account.isActive ? 1 : 0.6,
+                }}
+              >
+                <Group justify="space-between" align="flex-start" mb="md" wrap="nowrap">
+                  <Box component={Link} href={accountHref} style={{ ...linkStyle, flex: 1, minWidth: 0 }}>
+                    <Text fw={600}>{account.name}</Text>
+                    <Badge size="sm" variant="light" mt={4}>
+                      {ACCOUNT_TYPE_LABELS[account.type] ?? account.type}
+                    </Badge>
+                  </Box>
+                  <Menu shadow="md" width={160}>
+                    <Menu.Target>
+                      <ActionIcon variant="subtle" color="gray" aria-label="Account actions">
+                        <IconDots size={16} />
+                      </ActionIcon>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      <Menu.Item
+                        leftSection={<IconPencil size={14} />}
+                        onClick={() => handleEdit(account)}
+                      >
+                        Edit
+                      </Menu.Item>
+                      <Menu.Item
+                        leftSection={<IconEyeOff size={14} />}
+                        onClick={() => handleDeactivate(account)}
+                      >
+                        {account.isActive ? "Deactivate" : "Activate"}
+                      </Menu.Item>
+                      <Menu.Item
+                        color="red"
+                        leftSection={<IconTrash size={14} />}
+                        onClick={() => handleDelete(account)}
+                      >
+                        Delete
+                      </Menu.Item>
+                    </Menu.Dropdown>
+                  </Menu>
+                </Group>
+
+                <Box component={Link} href={accountHref} style={linkStyle}>
+                  <CurrencyBalance
+                    amount={Number(account.effectiveBalance ?? account.balance)}
+                    currency={account.currency || userCurrency}
+                  />
+                  {account.type === "INVESTMENT" && (account.portfolioValue ?? 0) > 0 && (
+                    <Text size="xs" c="dimmed" mt={4}>
+                      Cash {formatCurrency(Number(account.balance), account.currency)} + stocks{" "}
+                      {formatCurrency(account.portfolioValue ?? 0, account.currency)}
+                    </Text>
+                  )}
+                  {account.description && (
+                    <Text size="xs" c="dimmed" mt="xs">
+                      {account.description}
+                    </Text>
+                  )}
+                </Box>
+              </Paper>
+            );
+          })}
         </SimpleGrid>
       )}
 

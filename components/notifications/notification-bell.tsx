@@ -5,11 +5,9 @@ import {
   Badge,
   Box,
   Group,
-  Indicator,
   Menu,
   ScrollArea,
   Text,
-  UnstyledButton,
 } from "@mantine/core";
 import { IconBell } from "@tabler/icons-react";
 import { useNotifications, useMarkNotificationsRead } from "@/hooks/use-finance";
@@ -31,19 +29,39 @@ export function NotificationBell() {
   return (
     <Menu shadow="md" width={320} position="bottom-end" onOpen={handleOpen}>
       <Menu.Target>
-        <UnstyledButton aria-label="Notifications">
-          <Indicator
-            disabled={unreadCount === 0}
-            label={unreadCount > 9 ? "9+" : unreadCount}
-            size={16}
-            color="red"
-            offset={4}
-          >
-            <ActionIcon variant="subtle" color="gray" size="lg">
-              <IconBell size={20} />
-            </ActionIcon>
-          </Indicator>
-        </UnstyledButton>
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          size="lg"
+          aria-label={
+            unreadCount > 0
+              ? `${unreadCount} unread notifications`
+              : "Notifications"
+          }
+          style={{ position: "relative" }}
+        >
+          <IconBell size={20} />
+          {unreadCount > 0 && (
+            <Badge
+              component="span"
+              size="xs"
+              circle
+              color="red"
+              aria-hidden
+              style={{
+                position: "absolute",
+                top: 4,
+                right: 4,
+                pointerEvents: "none",
+                minWidth: 16,
+                height: 16,
+                padding: 0,
+              }}
+            >
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </Badge>
+          )}
+        </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown p={0}>
         <Box px="md" py="sm">

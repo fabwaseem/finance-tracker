@@ -4,6 +4,11 @@ import { convertToUserCurrency } from "@/lib/utils/currency-conversion";
 import type { ExchangeRates } from "@/lib/utils/currency-conversion";
 import { getBudgetsWithProgress } from "@/lib/services/budgets";
 import { getUpcomingRecurring } from "@/lib/services/recurring";
+import {
+  enrichAccountsWithPortfolio,
+  getPortfolioSummary,
+  getPortfolioValueInCurrency,
+} from "@/lib/services/portfolio";
 
 function convert(
   amount: number,
@@ -23,40 +28,57 @@ export async function getDashboardStats(
 ) {
   const { start, end } = getMonthRange(month, year);
 
-  const [accounts, monthTransactions, recentTransactions, budgetsWithSpent, upcomingRecurring] =
-    await Promise.all([
-      prisma.financialAccount.findMany({
-        where: { userId, isActive: true },
-        orderBy: { name: "asc" },
-      }),
-      prisma.transaction.findMany({
-        where: {
-          userId,
-          date: { gte: start, lte: end },
-        },
-        include: { category: true, account: true },
-      }),
-      prisma.transaction.findMany({
-        where: { userId },
-        include: { category: true, account: true, toAccount: true },
-        orderBy: { date: "desc" },
-        take: 8,
-      }),
-      getBudgetsWithProgress(userId, month, year, userCurrency, rates),
-      getUpcomingRecurring(userId),
-    ]);
+  const [
+    accounts,
+    monthTransactions,
+    recentTransactions,
+    budgetsWithSpent,
+    upcomingRecurring,
+  ] = await Promise.all([
+    prisma.financialAccount.findMany({
+      where: { userId, isActive: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.transaction.findMany({
+      where: {
+        userId,
+        deletedAt: null,
+        date: { gte: start, lte: end },
+      },
+      include: { category: true, account: true },
+    }),
+    prisma.transaction.findMany({
+      where: { userId, deletedAt: null },
+      include: { category: true, account: true, toAccount: true },
+      orderBy: { date: "desc" },
+      take: 8,
+    }),
+    getBudgetsWithProgress(userId, month, year, userCurrency, rates),
+    getUpcomingRecurring(userId),
+  ]);
 
-  const totalBalance = accounts.reduce(
+  const enrichedAccounts = await enrichAccountsWithPortfolio(accounts, userId);
+  const [portfolioSummary, portfolioValueInUserCurrency] = await Promise.all([
+    getPortfolioSummary(userId),
+    getPortfolioValueInCurrency(userId, userCurrency, rates),
+  ]);
+
+  const cashTotal = enrichedAccounts.reduce(
     (sum, account) =>
-      sum + convert(Number(account.balance), account.currency, userCurrency, rates),
+      sum +
+      convert(Number(account.balance), account.currency, userCurrency, rates),
     0,
   );
+
+  const totalBalance = cashTotal;
+  const totalWealth = cashTotal + portfolioValueInUserCurrency;
 
   const income = monthTransactions
     .filter((t) => t.type === "INCOME")
     .reduce(
       (sum, t) =>
-        sum + convert(Number(t.amount), t.account.currency, userCurrency, rates),
+        sum +
+        convert(Number(t.amount), t.account.currency, userCurrency, rates),
       0,
     );
 
@@ -64,7 +86,8 @@ export async function getDashboardStats(
     .filter((t) => t.type === "EXPENSE")
     .reduce(
       (sum, t) =>
-        sum + convert(Number(t.amount), t.account.currency, userCurrency, rates),
+        sum +
+        convert(Number(t.amount), t.account.currency, userCurrency, rates),
       0,
     );
 
@@ -95,10 +118,17 @@ export async function getDashboardStats(
 
   return {
     totalBalance,
+    cashTotal,
+    totalWealth,
+    portfolio: {
+      ...portfolioSummary,
+      valueInUserCurrency: portfolioValueInUserCurrency,
+      history: [],
+    },
     income,
     expenses,
     netCashFlow,
-    accounts,
+    accounts: enrichedAccounts,
     recentTransactions,
     categoryBreakdown: Object.values(categoryBreakdown).sort(
       (a, b) => b.amount - a.amount,
@@ -124,7 +154,7 @@ export async function getMonthlyTrends(
     const { start, end } = getMonthRange(month, year);
 
     const transactions = await prisma.transaction.findMany({
-      where: { userId, date: { gte: start, lte: end } },
+      where: { userId, deletedAt: null, date: { gte: start, lte: end } },
       include: { account: true },
     });
 
@@ -132,14 +162,16 @@ export async function getMonthlyTrends(
       .filter((t) => t.type === "INCOME")
       .reduce(
         (sum, t) =>
-          sum + convert(Number(t.amount), t.account.currency, userCurrency, rates),
+          sum +
+          convert(Number(t.amount), t.account.currency, userCurrency, rates),
         0,
       );
     const expenses = transactions
       .filter((t) => t.type === "EXPENSE")
       .reduce(
         (sum, t) =>
-          sum + convert(Number(t.amount), t.account.currency, userCurrency, rates),
+          sum +
+          convert(Number(t.amount), t.account.currency, userCurrency, rates),
         0,
       );
 
@@ -167,6 +199,7 @@ export async function getCategoryReport(
   const transactions = await prisma.transaction.findMany({
     where: {
       userId,
+      deletedAt: null,
       type,
       date: { gte: start, lte: end },
       categoryId: { not: null },
@@ -175,7 +208,10 @@ export async function getCategoryReport(
   });
 
   const grouped = transactions.reduce<
-    Record<string, { name: string; color: string; amount: number; count: number }>
+    Record<
+      string,
+      { name: string; color: string; amount: number; count: number }
+    >
   >((acc, t) => {
     const key = t.categoryId!;
     if (!acc[key]) {
@@ -196,7 +232,10 @@ export async function getCategoryReport(
     return acc;
   }, {});
 
-  const total = Object.values(grouped).reduce((sum, item) => sum + item.amount, 0);
+  const total = Object.values(grouped).reduce(
+    (sum, item) => sum + item.amount,
+    0,
+  );
 
   return Object.values(grouped)
     .map((item) => ({

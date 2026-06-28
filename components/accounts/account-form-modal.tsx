@@ -12,9 +12,9 @@ import {
   Button,
   Group,
   Stack,
-  ColorInput,
 } from "@mantine/core";
 import { CurrencyAmountInput } from "@/components/ui/currency-amount-input";
+import { RandomColorInput } from "@/components/ui/random-color-input";
 import { notifications } from "@mantine/notifications";
 import {
   createAccountSchema,
@@ -29,9 +29,15 @@ type AccountFormModalProps = {
   opened: boolean;
   onClose: () => void;
   account?: FinancialAccount | null;
+  defaultType?: CreateAccountInput["type"];
 };
 
-export function AccountFormModal({ opened, onClose, account }: AccountFormModalProps) {
+export function AccountFormModal({
+  opened,
+  onClose,
+  account,
+  defaultType = "CHECKING",
+}: AccountFormModalProps) {
   const createMutation = useCreateAccount();
   const updateMutation = useUpdateAccount();
   const { currency: defaultCurrency } = useUserCurrency();
@@ -70,14 +76,14 @@ export function AccountFormModal({ opened, onClose, account }: AccountFormModalP
 
     reset({
       name: "",
-      type: "CHECKING",
+      type: defaultType,
       balance: 0,
       currency: defaultCurrency,
       color: "#228be6",
       icon: "wallet",
       description: "",
     });
-  }, [opened, account?.id, reset, defaultCurrency]);
+  }, [opened, account?.id, reset, defaultCurrency, defaultType]);
 
   const onSubmit = handleSubmit(async (values) => {
     try {
@@ -166,7 +172,7 @@ export function AccountFormModal({ opened, onClose, account }: AccountFormModalP
             <Controller
               name="color"
               control={control}
-              render={({ field }) => <ColorInput label="Color" {...field} />}
+              render={({ field }) => <RandomColorInput label="Color" {...field} />}
             />
           </Group>
 

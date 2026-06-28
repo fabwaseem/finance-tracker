@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db/prisma";
 import { getMonthRange } from "@/lib/utils/format";
 import { convertToUserCurrency } from "@/lib/utils/currency-conversion";
 import type { ExchangeRates } from "@/lib/utils/currency-conversion";
+import { getPortfolioValueInCurrency } from "@/lib/services/portfolio";
 
 function normalizeMerchant(description: string | null | undefined): string {
   if (!description) return "Unknown";
@@ -184,10 +185,11 @@ export async function getFireMetrics(userId: string, userCurrency: string, rates
   const savingsRate = income > 0 ? Math.round(((income - expenses) / income) * 100) : 0;
   const annualExpenses = expenses * 12;
   const accounts = await prisma.financialAccount.findMany({ where: { userId, isActive: true } });
+  const portfolioValue = await getPortfolioValueInCurrency(userId, userCurrency, rates);
   const netWorth = accounts.reduce(
     (s, a) => s + convertToUserCurrency(Number(a.balance), a.currency, userCurrency, rates),
     0,
-  );
+  ) + portfolioValue;
   const fireNumber = annualExpenses * 25;
   const yearsToFire = savingsRate > 0 && income > expenses ? Math.ceil((fireNumber - netWorth) / ((income - expenses) * 12)) : null;
 
@@ -227,15 +229,18 @@ export async function getTaxSummary(userId: string, month: number, year: number,
 export async function getNetWorthTimeline(userId: string, userCurrency: string, rates: ExchangeRates, months = 6) {
   const accounts = await prisma.financialAccount.findMany({ where: { userId } });
   const debts = await prisma.debt.findMany({ where: { userId } });
-  const currentAssets = accounts.reduce(
-    (s, a) => s + convertToUserCurrency(Number(a.balance), a.currency, userCurrency, rates),
-    0,
-  );
+  const portfolioValue = await getPortfolioValueInCurrency(userId, userCurrency, rates);
+  const currentAssets =
+    accounts.reduce(
+      (s, a) => s + convertToUserCurrency(Number(a.balance), a.currency, userCurrency, rates),
+      0,
+    ) + portfolioValue;
   const currentLiabilities = debts.reduce((s, d) => s + Number(d.balance), 0);
 
   return {
     current: { assets: currentAssets, liabilities: currentLiabilities, netWorth: currentAssets - currentLiabilities },
-    note: "Historical net worth uses current balances; transaction-based reconstruction coming soon.",
+    portfolioValue,
+    note: "Assets include PSX portfolio market value and account cash.",
   };
 }
 

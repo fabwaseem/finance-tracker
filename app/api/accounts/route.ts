@@ -6,6 +6,7 @@ import {
   createAccountSchema,
   updateAccountSchema,
 } from "@/lib/validations/account";
+import { enrichAccountsWithPortfolio } from "@/lib/services/portfolio";
 
 async function getUserId() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -23,7 +24,8 @@ export async function GET() {
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
     });
 
-    return jsonOk(accounts);
+    const enriched = await enrichAccountsWithPortfolio(accounts, userId);
+    return jsonOk(enriched);
   } catch (error) {
     return handleApiError(error);
   }
