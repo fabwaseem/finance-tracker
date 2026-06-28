@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { jsonError, jsonOk, handleApiError } from "@/lib/api/response";
-import { updatePreferencesSchema } from "@/lib/validations/ai";
+import { updatePreferencesSchema } from "@/lib/validations/preferences";
 import {
   getUserPreferences,
   updateUserPreferences,
@@ -19,7 +19,7 @@ export async function GET() {
     if (!userId) return jsonError("Unauthorized", 401);
 
     const preferences = await getUserPreferences(userId);
-    return jsonOk({ aiEnabled: preferences.aiEnabled });
+    return jsonOk(preferences);
   } catch (error) {
     return handleApiError(error);
   }
@@ -37,7 +37,7 @@ export async function PUT(request: Request) {
     }
 
     const preferences = await updateUserPreferences(userId, parsed.data);
-    return jsonOk({ aiEnabled: preferences.aiEnabled });
+    return jsonOk(preferences);
   } catch (error) {
     return handleApiError(error);
   }

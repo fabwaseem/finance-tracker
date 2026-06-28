@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
 import { getMonthRange } from "@/lib/utils/format";
-import { convertToUserCurrency } from "@/lib/utils/currency-conversion";
 import type { ExchangeRates } from "@/lib/utils/currency-conversion";
 import {
   RECURRING_BUDGET_MONTH,
@@ -8,6 +7,11 @@ import {
   OVERALL_BUDGET_SCOPE,
   isOverallCategorySelection,
 } from "@/lib/utils/budget";
+import {
+  computeBudgetLimit,
+  computePercentUsed,
+  sumExpensesForBudget,
+} from "@/lib/utils/budget-progress";
 
 export {
   RECURRING_BUDGET_MONTH,
@@ -22,10 +26,7 @@ export {
 export function getBudgetsForPeriodWhere(userId: string, month: number, year: number) {
   return {
     userId,
-    OR: [
-      { isRecurring: true },
-      { isRecurring: false, month, year },
-    ],
+    OR: [{ isRecurring: true }, { isRecurring: false, month, year }],
   };
 }
 
@@ -80,42 +81,96 @@ export async function getBudgetsWithProgress(
 ) {
   const { start, end } = getMonthRange(month, year);
 
-  const budgets = await prisma.budget.findMany({
-    where: getBudgetsForPeriodWhere(userId, month, year),
-    include: { category: true },
-    orderBy: [{ isOverall: "desc" }, { isRecurring: "desc" }, { name: "asc" }],
-  });
+  const [budgets, monthTransactions, prevMonth, prevYear] = await Promise.all([
+    prisma.budget.findMany({
+      where: getBudgetsForPeriodWhere(userId, month, year),
+      include: { category: true },
+      orderBy: [{ isOverall: "desc" }, { isRecurring: "desc" }, { name: "asc" }],
+    }),
+    prisma.transaction.findMany({
+      where: {
+        userId,
+        type: "EXPENSE",
+        date: { gte: start, lte: end },
+        deletedAt: null,
+      },
+      include: { account: true },
+    }),
+    Promise.resolve(month === 1 ? 12 : month - 1),
+    Promise.resolve(month === 1 ? year - 1 : year),
+  ]);
+
+  const expenseRows = monthTransactions.map((t) => ({
+    categoryId: t.categoryId,
+    amount: Number(t.amount),
+    accountCurrency: t.account.currency,
+  }));
+
+  let prevExpenseRows = expenseRows;
+  if (budgets.some((b) => b.rolloverEnabled && !b.isRecurring)) {
+    const { start: ps, end: pe } = getMonthRange(prevMonth, prevYear);
+    const prevTxs = await prisma.transaction.findMany({
+      where: {
+        userId,
+        type: "EXPENSE",
+        date: { gte: ps, lte: pe },
+        deletedAt: null,
+      },
+      include: { account: true },
+    });
+    prevExpenseRows = prevTxs.map((t) => ({
+      categoryId: t.categoryId,
+      amount: Number(t.amount),
+      accountCurrency: t.account.currency,
+    }));
+  }
 
   return Promise.all(
     budgets.map(async (budget) => {
-      const spentTransactions = await prisma.transaction.findMany({
-        where: {
-          userId,
-          type: "EXPENSE",
-          date: { gte: start, lte: end },
-          ...(budget.isOverall ? {} : { categoryId: budget.categoryId }),
-        },
-        include: { account: true },
-      });
+      const spentAmount = sumExpensesForBudget(
+        expenseRows,
+        userCurrency,
+        rates,
+        budget.categoryId,
+        budget.isOverall,
+      );
 
-      const spentAmount = spentTransactions.reduce(
-        (sum, t) =>
-          sum +
-          convertToUserCurrency(
-            Number(t.amount),
-            t.account.currency,
+      let rolloverBonus = Number(budget.rolledOverAmount);
+      if (budget.rolloverEnabled && !budget.isRecurring && rolloverBonus === 0) {
+        const prevBudget = await prisma.budget.findFirst({
+          where: {
+            userId,
+            scopeKey: budget.scopeKey,
+            isRecurring: false,
+            month: prevMonth,
+            year: prevYear,
+          },
+        });
+        if (prevBudget) {
+          const prevSpent = sumExpensesForBudget(
+            prevExpenseRows,
             userCurrency,
             rates,
-          ),
-        0,
+            prevBudget.categoryId,
+            prevBudget.isOverall,
+          );
+          rolloverBonus = Math.max(0, Number(prevBudget.amount) - prevSpent);
+        }
+      }
+
+      const limit = computeBudgetLimit(
+        Number(budget.amount),
+        budget.rolloverEnabled,
+        rolloverBonus,
       );
-      const limit = Number(budget.amount);
 
       return {
         ...budget,
         spent: spentAmount,
         remaining: limit - spentAmount,
-        percentUsed: limit > 0 ? Math.round((spentAmount / limit) * 100) : 0,
+        percentUsed: computePercentUsed(spentAmount, limit),
+        effectiveLimit: limit,
+        rolloverBonus,
       };
     }),
   );

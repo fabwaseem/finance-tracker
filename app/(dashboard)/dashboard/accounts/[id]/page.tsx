@@ -21,6 +21,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { CurrencyBalance } from "@/components/ui/currency-amount";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/utils/format";
 import { dashboardRoutes } from "@/lib/routes";
+import { ReconciliationPanel } from "@/components/reconciliation/reconciliation-panel";
 import type { FinancialAccount } from "@/types";
 
 type PageProps = {
@@ -114,6 +115,8 @@ export default function AccountDetailPage({ params }: PageProps) {
         currency={account.currency}
         title="Balance History (6 months)"
       />
+
+      <ReconciliationPanel accountId={account.id} />
 
       <Stack gap="sm">
         <Group justify="space-between">

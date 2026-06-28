@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { Stack, Paper, Title, Text, SimpleGrid, Badge, Button, Table, Progress } from "@mantine/core";
+import { Stack, Paper, Title, Text, SimpleGrid, Badge, Table, Progress, Group } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/utils/api";
 import { PageHeader } from "@/components/ui/page-header";
@@ -65,6 +64,50 @@ export default function InsightsPage() {
             </Text>
             <Progress value={Math.min((data.cashFlow.currentBalance / Math.max(data.fire.fireNumber, 1)) * 100, 100)} size="lg" />
           </Paper>
+
+          <Paper p="md" radius="lg" withBorder>
+            <Title order={4} mb="sm">Net worth breakdown</Title>
+            <SimpleGrid cols={{ base: 1, sm: 3 }}>
+              <div>
+                <Text size="xs" c="dimmed">Assets</Text>
+                <Text fw={600}>{formatCurrency(data.netWorth.current.assets, currency)}</Text>
+              </div>
+              <div>
+                <Text size="xs" c="dimmed">Liabilities</Text>
+                <Text fw={600}>{formatCurrency(data.netWorth.current.liabilities, currency)}</Text>
+              </div>
+              <div>
+                <Text size="xs" c="dimmed">Net worth</Text>
+                <Text fw={600}>{formatCurrency(data.netWorth.current.netWorth, currency)}</Text>
+              </div>
+            </SimpleGrid>
+          </Paper>
+
+          {data.categoryTrends.length > 0 && (
+            <Paper p="md" radius="lg" withBorder>
+              <Title order={4} mb="md">Category trends</Title>
+              <Stack gap="md">
+                {data.categoryTrends.slice(0, 6).map((trend) => (
+                  <div key={trend.category}>
+                    <Group justify="space-between" mb={4}>
+                      <Text fw={600} size="sm">{trend.category}</Text>
+                      <Text size="xs" c="dimmed">
+                        Latest: {formatCurrency(trend.changes.at(-1)?.amount ?? 0, currency)}
+                      </Text>
+                    </Group>
+                    <ReportBarChart
+                      data={trend.changes.map((c) => ({
+                        name: c.month,
+                        amount: c.amount,
+                        color: "#12b886",
+                      }))}
+                      currency={currency}
+                    />
+                  </div>
+                ))}
+              </Stack>
+            </Paper>
+          )}
 
           {data.anomalies.length > 0 && (
             <Paper p="md" radius="lg" withBorder>

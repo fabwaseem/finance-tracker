@@ -25,6 +25,7 @@ function toCsv(rows: Record<string, unknown>[]): string {
   return lines.join("\n");
 }
 
+
 export async function exportCsv(userId: string, type: ExportType, month?: number, year?: number) {
   switch (type) {
     case "transactions": {
@@ -348,4 +349,9 @@ export async function generateMonthlyReportPdf(
     content: Buffer.from(doc.output("arraybuffer")),
     mimeType: "application/pdf",
   };
+}
+
+export async function exportTransactionsCsv(userId: string) {
+  const result = await exportCsv(userId, "transactions");
+  return result.content;
 }

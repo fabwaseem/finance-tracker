@@ -24,7 +24,6 @@ import { useProfile, useUpdateProfile } from "@/hooks/use-finance";
 import { usePreferences, useUpdatePreferences } from "@/hooks/use-ai";
 import { CURRENCY_SELECT_OPTIONS, FALLBACK_CURRENCY } from "@/lib/utils/currency";
 import { formatDate } from "@/lib/utils/format";
-import { PageHeader } from "@/components/ui/page-header";
 import { ColorSchemeToggle } from "@/components/ui/color-scheme-toggle";
 
 export default function SettingsPage() {
@@ -76,11 +75,6 @@ export default function SettingsPage() {
 
   return (
     <Stack gap="lg">
-      <PageHeader
-        title="Settings"
-        description="Manage your profile and preferences"
-      />
-
       <Paper p={{ base: "md", sm: "lg" }} radius="lg" className="chart-card" maw={640}>
         <Group justify="space-between" mb="md">
           <div>

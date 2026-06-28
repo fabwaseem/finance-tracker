@@ -105,6 +105,11 @@ export default function LoginPage() {
           <Button type="submit" fullWidth size="md" loading={loading} mt="sm">
             Sign in
           </Button>
+          <Text ta="right" size="sm">
+            <Anchor component={Link} href="/forgot-password" fw={500}>
+              Forgot password?
+            </Anchor>
+          </Text>
         </Stack>
       </form>
 

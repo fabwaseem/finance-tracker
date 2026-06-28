@@ -24,7 +24,13 @@ async function aiPost<T>(body: Record<string, unknown>): Promise<T> {
 export function usePreferences() {
   return useQuery({
     queryKey: ["preferences"],
-    queryFn: () => apiFetch<{ aiEnabled: boolean }>("/api/preferences"),
+    queryFn: () =>
+      apiFetch<{
+        aiEnabled: boolean;
+        onboardingCompleted: boolean;
+        weeklyDigestEnabled: boolean;
+        locale: string;
+      }>("/api/preferences"),
   });
 }
 

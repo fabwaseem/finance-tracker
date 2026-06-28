@@ -44,6 +44,7 @@ import {
   useAiEnabled,
 } from "@/hooks/use-ai";
 import { NaturalLanguageInput } from "@/components/ai/natural-language-input";
+import { TransactionAttachments } from "@/components/transactions/transaction-attachments";
 import type { Transaction } from "@/types";
 import type { TransactionDraft } from "@/lib/types/ai";
 import { getCurrencySymbol } from "@/lib/utils/currency";
@@ -553,6 +554,8 @@ export function TransactionFormModal({
               />
             )}
           />
+
+          {transaction?.id && <TransactionAttachments transactionId={transaction.id} />}
 
           <Group justify="flex-end" mt="md">
             <Button variant="default" onClick={onClose}>

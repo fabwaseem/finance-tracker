@@ -19,6 +19,7 @@ import {
   type CreateCategoryInput,
 } from "@/lib/validations/category";
 import { useCreateCategory, useUpdateCategory, useCategories } from "@/hooks/use-finance";
+import { IconPicker } from "@/components/ui/icon-picker";
 import type { Category } from "@/types";
 
 type CategoryFormModalProps = {
@@ -139,6 +140,14 @@ export function CategoryFormModal({
               render={({ field }) => <ColorInput label="Color" {...field} />}
             />
           </Group>
+
+          <Controller
+            name="icon"
+            control={control}
+            render={({ field }) => (
+              <IconPicker value={field.value} onChange={field.onChange} />
+            )}
+          />
 
           <Controller
             name="parentId"

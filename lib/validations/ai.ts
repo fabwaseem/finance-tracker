@@ -98,8 +98,7 @@ export const aiRequestSchema = z.discriminatedUnion("action", [
 
 export type AiRequest = z.infer<typeof aiRequestSchema>;
 
-export const updatePreferencesSchema = z.object({
-  aiEnabled: z.boolean(),
-});
-
-export type UpdatePreferencesInput = z.infer<typeof updatePreferencesSchema>;
+export {
+  updatePreferencesSchema,
+  type UpdatePreferencesInput,
+} from "@/lib/validations/preferences";
