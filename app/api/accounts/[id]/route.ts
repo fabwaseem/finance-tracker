@@ -27,7 +27,7 @@ export async function GET(
           where: { deletedAt: null },
           orderBy: { date: "desc" },
           take: 10,
-          include: { category: true, toAccount: true },
+          include: { account: true, category: true, toAccount: true },
         },
       },
     });

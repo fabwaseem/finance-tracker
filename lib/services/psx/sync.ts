@@ -62,6 +62,17 @@ async function upsertQuotesFromMarketWatch(hourBucket: string) {
     const chunk = quotes.slice(i, i + chunkSize);
     await prisma.$transaction([
       ...chunk.map((quote) =>
+        prisma.psxSymbol.upsert({
+          where: { symbol: quote.symbol },
+          create: {
+            symbol: quote.symbol,
+            name: quote.symbol,
+            isActive: true,
+          },
+          update: { isActive: true },
+        }),
+      ),
+      ...chunk.map((quote) =>
         prisma.psxQuote.upsert({
           where: {
             symbol_hourBucket: {
@@ -93,17 +104,6 @@ async function upsertQuotesFromMarketWatch(hourBucket: string) {
             volume: BigInt(quote.volume),
             fetchedAt,
           },
-        }),
-      ),
-      ...chunk.map((quote) =>
-        prisma.psxSymbol.upsert({
-          where: { symbol: quote.symbol },
-          create: {
-            symbol: quote.symbol,
-            name: quote.symbol,
-            isActive: true,
-          },
-          update: { isActive: true },
         }),
       ),
     ]);

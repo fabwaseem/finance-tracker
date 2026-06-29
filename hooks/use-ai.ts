@@ -84,15 +84,6 @@ export function useParseReceipt() {
   });
 }
 
-export function useSuggestCategory() {
-  return useMutation({
-    mutationFn: (params: { description: string; type?: string }) =>
-      aiPost<CategorySuggestion>({
-        action: "suggest-category",
-        ...params,
-      }),
-  });
-}
 
 export function useDetectDuplicates() {
   return useMutation({

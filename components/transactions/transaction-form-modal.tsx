@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useForm, Controller, useFieldArray, type Resolver } from "react-hook-form";
+import {
+  useForm,
+  Controller,
+  useFieldArray,
+  type Resolver,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Modal,
@@ -22,7 +27,12 @@ import {
 } from "@mantine/core";
 import { useDisclosure, useDebouncedValue } from "@mantine/hooks";
 import { modals } from "@mantine/modals";
-import { IconSparkles, IconChevronDown, IconPlus, IconTrash } from "@tabler/icons-react";
+import {
+  IconSparkles,
+  IconChevronDown,
+  IconPlus,
+  IconTrash,
+} from "@tabler/icons-react";
 import { CurrencyAmountInput } from "@/components/ui/currency-amount-input";
 import { DateInput } from "@mantine/dates";
 import { notifications } from "@mantine/notifications";
@@ -38,11 +48,7 @@ import {
   useUserCurrency,
   usePopularTags,
 } from "@/hooks/use-finance";
-import {
-  useSuggestCategory,
-  useDetectDuplicates,
-  useAiEnabled,
-} from "@/hooks/use-ai";
+import { useDetectDuplicates, useAiEnabled } from "@/hooks/use-ai";
 import { NaturalLanguageInput } from "@/components/ai/natural-language-input";
 import { TransactionAttachments } from "@/components/transactions/transaction-attachments";
 import type { Transaction } from "@/types";
@@ -73,7 +79,6 @@ export function TransactionFormModal({
   const { aiEnabled } = useAiEnabled();
   const createMutation = useCreateTransaction();
   const updateMutation = useUpdateTransaction();
-  const suggestMutation = useSuggestCategory();
   const duplicateMutation = useDetectDuplicates();
   const { data: accounts = [] } = useAccounts();
   const [aiOpen, { toggle: toggleAi }] = useDisclosure(false);
@@ -87,7 +92,9 @@ export function TransactionFormModal({
 
   const { reset, control, handleSubmit, watch, setValue, formState } =
     useForm<CreateTransactionInput>({
-      resolver: zodResolver(createTransactionFormSchema) as Resolver<CreateTransactionInput>,
+      resolver: zodResolver(
+        createTransactionFormSchema,
+      ) as Resolver<CreateTransactionInput>,
       defaultValues: {
         type: "EXPENSE",
         amount: 0,
@@ -102,8 +109,12 @@ export function TransactionFormModal({
       },
     });
 
-  const { fields: splitFields, append: appendSplit, remove: removeSplit, replace: replaceSplits } =
-    useFieldArray({ control, name: "splits" });
+  const {
+    fields: splitFields,
+    append: appendSplit,
+    remove: removeSplit,
+    replace: replaceSplits,
+  } = useFieldArray({ control, name: "splits" });
   const [useSplits, setUseSplits] = useState(false);
 
   const watchType = watch("type");
@@ -118,7 +129,6 @@ export function TransactionFormModal({
     ? getSubCategories(categories, parentCategoryId)
     : [];
   const leafCategoryOptions = getLeafCategoryOptions(categories);
-  const subCategoryRequired = subCategories.length > 0 && !subCategoryId;
   const { data: popularTags = [] } = usePopularTags();
   const tagSuggestions = popularTags.map((t) => t.tag);
 
@@ -149,7 +159,10 @@ export function TransactionFormModal({
       if (draft.accountId) setValue("accountId", draft.accountId);
       if (draft.categoryId) {
         const selection = splitCategorySelection(draft.categoryId, categories);
-        applyCategorySelection(selection.parentCategoryId, selection.subCategoryId);
+        applyCategorySelection(
+          selection.parentCategoryId,
+          selection.subCategoryId,
+        );
       }
       if (draft.toAccountId) setValue("toAccountId", draft.toAccountId);
       if (draft.tags?.length) setValue("tags", draft.tags);
@@ -173,10 +186,11 @@ export function TransactionFormModal({
         categoryId: transaction.categoryId ?? null,
         toAccountId: transaction.toAccountId ?? null,
         tags: transaction.tags ?? [],
-        splits: transaction.splits?.map((s) => ({
-          categoryId: s.categoryId,
-          amount: Number(s.amount),
-        })) ?? [],
+        splits:
+          transaction.splits?.map((s) => ({
+            categoryId: s.categoryId,
+            amount: Number(s.amount),
+          })) ?? [],
       });
       return;
     }
@@ -229,9 +243,7 @@ export function TransactionFormModal({
     if (!opened || watchType === "TRANSFER" || useSplits) return;
 
     const categoryId =
-      transaction?.categoryId ??
-      initialDraft?.categoryId ??
-      null;
+      transaction?.categoryId ?? initialDraft?.categoryId ?? null;
 
     if (transaction || initialDraft) {
       const selection = splitCategorySelection(categoryId, categories);
@@ -250,29 +262,6 @@ export function TransactionFormModal({
     watchType,
     useSplits,
   ]);
-
-  useEffect(() => {
-    if (!aiEnabled || !debouncedDescription?.trim() || watchType === "TRANSFER" || transaction) {
-      setCategorySuggestion(null);
-      return;
-    }
-
-    suggestMutation
-      .mutateAsync({ description: debouncedDescription, type: watchType })
-      .then((result) => {
-        if (result.categoryId && result.confidence >= 0.5) {
-          setCategorySuggestion({
-            categoryId: result.categoryId,
-            confidence: result.confidence,
-            reason: result.reason,
-          });
-        } else {
-          setCategorySuggestion(null);
-        }
-      })
-      .catch(() => setCategorySuggestion(null));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedDescription, watchType, aiEnabled, transaction]);
 
   const saveTransaction = async (values: CreateTransactionInput) => {
     const payload = {
@@ -301,25 +290,15 @@ export function TransactionFormModal({
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      if (
-        !useSplits &&
-        values.type !== "TRANSFER" &&
-        subCategoryRequired
-      ) {
-        notifications.show({
-          title: "Sub-category required",
-          message: "Choose a sub-category for the selected category",
-          color: "red",
-        });
-        return;
-      }
-
       if (!transaction && aiEnabled) {
         const dupCheck = await duplicateMutation.mutateAsync({
           type: values.type,
           amount: values.amount,
           description: values.description,
-          date: (values.date instanceof Date ? values.date : new Date(values.date)).toISOString(),
+          date: (values.date instanceof Date
+            ? values.date
+            : new Date(values.date)
+          ).toISOString(),
           accountId: values.accountId,
           categoryId: values.categoryId,
         });
@@ -329,7 +308,9 @@ export function TransactionFormModal({
             title: "Possible duplicate",
             children: (
               <Text size="sm">
-                {dupCheck.reason ?? "This looks similar to a recent transaction."} Save anyway?
+                {dupCheck.reason ??
+                  "This looks similar to a recent transaction."}{" "}
+                Save anyway?
               </Text>
             ),
             labels: { confirm: "Save anyway", cancel: "Review" },
@@ -340,7 +321,10 @@ export function TransactionFormModal({
               } catch (error) {
                 notifications.show({
                   title: "Error",
-                  message: error instanceof Error ? error.message : "Something went wrong",
+                  message:
+                    error instanceof Error
+                      ? error.message
+                      : "Something went wrong",
                   color: "red",
                 });
               }
@@ -354,14 +338,17 @@ export function TransactionFormModal({
     } catch (error) {
       notifications.show({
         title: "Error",
-        message: error instanceof Error ? error.message : "Something went wrong",
+        message:
+          error instanceof Error ? error.message : "Something went wrong",
         color: "red",
       });
     }
   });
 
   const activeAccounts = accounts.filter((a) => a.isActive);
-  const suggestedCategory = categories.find((c) => c.id === categorySuggestion?.categoryId);
+  const suggestedCategory = categories.find(
+    (c) => c.id === categorySuggestion?.categoryId,
+  );
 
   return (
     <Modal
@@ -437,31 +424,37 @@ export function TransactionFormModal({
             )}
           />
 
-          {categorySuggestion && suggestedCategory && watchType !== "TRANSFER" && (
-            <Group gap="xs">
-              <Badge
-                leftSection={<IconSparkles size={12} />}
-                variant="light"
-                color="teal"
-                style={{ cursor: "pointer" }}
-                onClick={() => {
-                  if (!categorySuggestion.categoryId) return;
-                  const selection = splitCategorySelection(
-                    categorySuggestion.categoryId,
-                    categories,
-                  );
-                  applyCategorySelection(selection.parentCategoryId, selection.subCategoryId);
-                }}
-              >
-                Suggest: {suggestedCategory.name} ({Math.round(categorySuggestion.confidence * 100)}%)
-              </Badge>
-              {categorySuggestion.reason && (
-                <Text size="xs" c="dimmed">
-                  {categorySuggestion.reason}
-                </Text>
-              )}
-            </Group>
-          )}
+          {categorySuggestion &&
+            suggestedCategory &&
+            watchType !== "TRANSFER" && (
+              <Group gap="xs">
+                <Badge
+                  leftSection={<IconSparkles size={12} />}
+                  variant="light"
+                  color="teal"
+                  style={{ cursor: "pointer" }}
+                  onClick={() => {
+                    if (!categorySuggestion.categoryId) return;
+                    const selection = splitCategorySelection(
+                      categorySuggestion.categoryId,
+                      categories,
+                    );
+                    applyCategorySelection(
+                      selection.parentCategoryId,
+                      selection.subCategoryId,
+                    );
+                  }}
+                >
+                  Suggest: {suggestedCategory.name} (
+                  {Math.round(categorySuggestion.confidence * 100)}%)
+                </Badge>
+                {categorySuggestion.reason && (
+                  <Text size="xs" c="dimmed">
+                    {categorySuggestion.reason}
+                  </Text>
+                )}
+              </Group>
+            )}
 
           <Group grow>
             <Controller
@@ -512,22 +505,23 @@ export function TransactionFormModal({
             )}
           </Group>
 
-          {watchType !== "TRANSFER" && !useSplits && subCategories.length > 0 && (
-            <Select
-              label="Sub-category"
-              required
-              clearable
-              data={subCategories.map((category) => ({
-                value: category.id,
-                label: category.name,
-              }))}
-              value={subCategoryId}
-              onChange={(value) => {
-                applyCategorySelection(parentCategoryId, value);
-              }}
-              error={subCategoryRequired ? "Sub-category is required" : undefined}
-            />
-          )}
+          {watchType !== "TRANSFER" &&
+            !useSplits &&
+            subCategories.length > 0 && (
+              <Select
+                label="Sub-category"
+                placeholder="Optional"
+                clearable
+                data={subCategories.map((category) => ({
+                  value: category.id,
+                  label: category.name,
+                }))}
+                value={subCategoryId}
+                onChange={(value) => {
+                  applyCategorySelection(parentCategoryId, value);
+                }}
+              />
+            )}
 
           {watchType !== "TRANSFER" && (
             <>
@@ -539,7 +533,10 @@ export function TransactionFormModal({
                   setUseSplits(checked);
                   if (checked && splitFields.length === 0) {
                     replaceSplits([
-                      { categoryId: categories[0]?.id ?? "", amount: watch("amount") || 0 },
+                      {
+                        categoryId: categories[0]?.id ?? "",
+                        amount: watch("amount") || 0,
+                      },
                     ]);
                   }
                   if (!checked) {
@@ -593,13 +590,20 @@ export function TransactionFormModal({
                     variant="light"
                     size="xs"
                     leftSection={<IconPlus size={14} />}
-                    onClick={() => appendSplit({ categoryId: categories[0]?.id ?? "", amount: 0 })}
+                    onClick={() =>
+                      appendSplit({
+                        categoryId: categories[0]?.id ?? "",
+                        amount: 0,
+                      })
+                    }
                     w="fit-content"
                   >
                     Add split
                   </Button>
                   {formState.errors.splits?.message && (
-                    <Text size="sm" c="red">{String(formState.errors.splits.message)}</Text>
+                    <Text size="sm" c="red">
+                      {String(formState.errors.splits.message)}
+                    </Text>
                   )}
                 </Stack>
               )}
@@ -652,7 +656,9 @@ export function TransactionFormModal({
             )}
           />
 
-          {transaction?.id && <TransactionAttachments transactionId={transaction.id} />}
+          {transaction?.id && (
+            <TransactionAttachments transactionId={transaction.id} />
+          )}
 
           <Group justify="flex-end" mt="md">
             <Button variant="default" onClick={onClose}>

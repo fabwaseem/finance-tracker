@@ -31,14 +31,9 @@ export function splitCategorySelection(
 export function resolveCategoryId(
   parentCategoryId: string | null,
   subCategoryId: string | null,
-  categories: Category[],
+  _categories: Category[],
 ) {
   if (subCategoryId) return subCategoryId;
-  if (!parentCategoryId) return null;
-
-  const subCategories = getSubCategories(categories, parentCategoryId);
-  if (subCategories.length > 0) return null;
-
   return parentCategoryId;
 }
 
