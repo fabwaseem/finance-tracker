@@ -2,6 +2,8 @@
 
 A full-stack personal finance app: accounts, transactions, budgets, recurring rules, savings goals, debts, shared households, reports and an optional AI assistant. Built with Next.js 16, Mantine, Better Auth, Prisma and PostgreSQL.
 
+Live demo: https://finance-tracker-gamma-steel.vercel.app (sign up with any email; data is stored in a free-tier database)
+
 ## Features
 
 - Accounts with balance history and reconciliation, transfers and scheduled transfers
