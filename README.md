@@ -26,7 +26,7 @@ Next.js 16 (App Router), React 19, TypeScript, Mantine, TanStack Query, Better A
 ```bash
 npm install
 cp .env.example .env      # fill in DATABASE_URL and BETTER_AUTH_SECRET
-npx prisma migrate deploy
+npx prisma db push      # the committed migrations do not include the initial schema
 npm run db:seed           # optional demo data
 npm run dev
 ```
@@ -53,7 +53,7 @@ Open http://localhost:3000.
 
 ## Deploy
 
-Any Node host with PostgreSQL works (Vercel plus a hosted Postgres is the simplest). Run `prisma migrate deploy` against the production database and schedule the cron endpoints with the `CRON_SECRET` bearer token. See `docs/BACKUP.md` for backup notes.
+Any Node host with PostgreSQL works (Vercel plus a hosted Postgres is the simplest). Run `prisma db push` against the production database and schedule the cron endpoints with the `CRON_SECRET` bearer token. See `docs/BACKUP.md` for backup notes.
 
 ## License
 
